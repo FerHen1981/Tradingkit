@@ -701,7 +701,7 @@
 //   fill-bar en gewist bij flat. Wat er dan wel speelt staat in `docs/inbox.md`.
 //   DE OOS-KLOK GAAT OP NUL.
 var string SCRIPT_NAME = "MΞX ΞL TORO · GC SNIPER EOD"
-var string currentVersion = "v3.13.8"
+var string currentVersion = "v3.13.9"
 strategy("MΞX ΞL TORO · GC SNIPER EOD · " + currentVersion, shorttitle="TOR-GC-SN", overlay=true,
      initial_capital=50000,
      default_qty_type=strategy.fixed, default_qty_value=1,
@@ -3342,7 +3342,11 @@ bool armedNow = notifyArmed and timeGatePass and not timeGatePass[1] and not inF
 if armedNow
     armedSent := true
     f_sendDiscord("🎯 " + syminfo.ticker + " ARMED", jrnlAcct + " | " + activeWindowName + " open | " + SCRIPT_NAME + " | " + syminfo.ticker + " | qty " + str.tostring(contractSize, "#.#"))
-    alert(f_msgHead() + " | 🎯 ARMED | " + activeWindowName + " | " + SCRIPT_NAME + " | " + syminfo.ticker, alert.freq_once_per_bar)
+    // v3.13.9 · Deze tekst-alert liep buiten de plainAlertsOK-poort en ging dus óók naar een
+    // directe PMT-webhook (415 Unsupported Media Type bij elke vensteropening, gemeld 09-12).
+    // Zelfde regel als CONFIG/PAYOUT/HALT: alleen als er geen executie- of notify-route aan staat.
+    if plainAlertsOK
+        alert(f_msgHead() + " | 🎯 ARMED | " + activeWindowName + " | " + SCRIPT_NAME + " | " + syminfo.ticker, alert.freq_once_per_bar)
 
 if acctHalted and not acctCloseSent
     acctCloseSent := true

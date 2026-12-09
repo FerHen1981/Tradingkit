@@ -1,3 +1,13 @@
+## 2026-12-09 — v3.13.9: ARMED-tekstalert achter de plainAlertsOK-poort (alle dertien scripts)
+
+Gemeld door Ferry 09-12: gebruikers die het script met een **directe PMT-webhook** draaien krijgen
+een 415 Unsupported Media Type. Oorzaak: de "🎯 ARMED"-tekstalert bij elke vensteropening stond
+als enige plain-text alert buiten `plainAlertsOK`, en TradingView verstuurt tekst als `text/plain`,
+wat PMT weigert. De orders zelf (JSON) kwamen wel aan. Fix: één `if plainAlertsOK` vóór die alert,
+zoals CONFIG, PAYOUT en HALT al hadden. De Discord-kaart ARMED blijft via `useDiscord`. Geen
+gedragswijziging in signalen of orders; de OOS-klok blijft staan. Gepatcht door de SM op opdracht
+van Ferry; Pine Dev reviewt achteraf (inbox 61).
+
 ## MEX_EL_TESORO v7.10.0 — engine profile (bevroren onderzoeksparameters)
 
 ## 2026-08-25 — D-42: de v1_0_0-vloot vervangt `pine/**`

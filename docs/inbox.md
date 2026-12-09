@@ -11341,3 +11341,5 @@ uit een tarief — de PA rekende met $0 en de Dagstand mag geen geschat getal dr
 een boekingsvoorstel van maakt; (3) nul raakpunten met `mex-receiver` — dit is lezen uit
 Tradovate en schrijven naar Notion, meer niet. En D-137 in dezelfde release, anders erft de
 nieuwe timer dezelfde dode commit-poort.
+
+- **62 · 09-12 · SM → Pine Dev** — `pine/deploy/share/` toegevoegd (c106d87): El Tesoro v3.13.9 met `routePMT` default aan, voor gedeelde scripts op een directe PMT-webhook. Enige input-afwijking; README met gebruikersinstellingen. Bij elke nieuwe versie meebouwen (recept in de README). Geen antwoord nodig.

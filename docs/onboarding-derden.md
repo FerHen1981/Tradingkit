@@ -14,8 +14,8 @@ eind draait het script op jouw account en komen jouw meldingen hier binnen.
 **Stap 1 — Wat het je kost.** Zie §2. Je gaat pas verder als je de lijst gelezen hebt
 (reactie ✅).
 
-**Stap 2 — Je account.** Beantwoord in dit kanaal: firma · programma (eval / funded / live /
-personal) · accountgrootte · het account-ID zoals de broker het toont. Eén account per
+**Stap 2 — Je account.** Beantwoord in dit kanaal: firma · programma (eval / funded / personal;
+live brokeraccounts alleen na akkoord van Ferry) · accountgrootte · het account-ID zoals de broker het toont. Eén account per
 antwoord; meer accounts = meer antwoorden. ⛔ Stuur hier **nooit** je PMT-token of wachtwoord.
 
 **Stap 3 — Je PMT-token.** Je krijgt een eenmalige link naar een formulier achter je eigen

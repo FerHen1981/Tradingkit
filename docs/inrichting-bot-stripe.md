@@ -13,9 +13,10 @@
    dezelfde tab **Server Members Intent** en **Message Content Intent** aan (de bot moet de
    antwoorden in het stappenplan kunnen lezen).
 3. Tab **General Information** → kopieer het **Application ID**. Plak het in deze link en open hem:
-   `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot&permissions=805424144`
-   Kies de MEX-server en bevestig. (805424144 = View Channels · Manage Channels · Manage Roles ·
-   Manage Webhooks · Send Messages · Embed Links · Attach Files · Read Message History. Manage
+   `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot&permissions=805424176`
+   Kies de MEX-server en bevestig. (805424176 = View Channels · Manage Server · Manage Channels · Manage Roles ·
+   Manage Webhooks · Send Messages · Embed Links · Attach Files · Read Message History.
+   Manage Server is nodig om te zien welke uitnodiging een nieuw lid gebruikte. Manage
    Roles is nodig om een kanaal voor één gebruiker af te schermen.)
 4. Zet het bot-token in de kluis, vanaf een shell **op de VPS** zodat het nergens in een chat staat:
    ```bash

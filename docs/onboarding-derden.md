@@ -133,3 +133,33 @@ positie te volgen.
   leveranciers die nodig zijn om de dienst te leveren.
 - **Jouw rechten:** inzage, correctie, verwijdering, overdracht; één bericht in je kanaal
   of aan **ferry.hendriks@outlook.com**.
+
+## 6. Eerste gebruikers en hun persoonlijke link (Ferry 10-12)
+
+De persoonlijke link is een **Discord-uitnodiging voor één gebruik**. De bot ziet welke
+uitnodiging gebruikt is, weet daarmee wie er binnenkomt, maakt direct zijn privékanaal en
+start het stappenplan. Zo hoeft niemand een code in te vullen en kan een link niet
+doorgegeven worden.
+
+| Gebruiker | Kanaal | Uitnodiging (Ferry maakt, 1 gebruik, verloopt nooit) | Status |
+|---|---|---|---|
+| Nick | `#mex-nick` | `[link]` | invited |
+| Lars | `#mex-lars` | `[link]` | invited |
+| Ignas | `#mex-ignas` | `[link]` | invited |
+| Francois | `#mex-francois` | `[link]` | invited |
+| Gary | `#mex-gary` | `[link]` | invited |
+
+**Hoe Ferry de vijf links maakt (in Discord, één keer per persoon):**
+1. Rechtsklik op een kanaal in de MEX-server → **Mensen uitnodigen** → **Uitnodigingslink bewerken**.
+2. *Verloopt na*: **Nooit** · *Maximaal aantal keer gebruiken*: **1** · *Tijdelijk lidmaatschap*: uit → **Nieuwe link genereren**.
+3. Kopieer de link en noteer hem naast de naam in het **users**-overzicht van de config-store
+   (Middleware App zet daar het veld `invite_code`), niet in dit document.
+4. Herhaal voor de volgende naam.
+
+**Wanneer versturen:** de links kunnen nu al gemaakt worden. **Versturen pas als Middleware App
+meldt dat de bot live is**, anders komt iemand binnen zonder kanaal en zonder stappenplan.
+Wie eerder binnenkomt, krijgt zijn kanaal alsnog zodra de bot start (de bot loopt de
+leden na op `invite_code`).
+
+**Statussen:** `invited` → `onboarding` (kanaal aangemaakt) → `test_ok` (testsignaal gelukt) →
+`active` (betaald) → `unpaid` / `offboarded`.

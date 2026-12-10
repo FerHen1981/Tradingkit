@@ -9,6 +9,10 @@
 
 ---
 
+- 2026-12-10 · spoor C · **BESLIST door Ferry: MEX voor derden gaat van start** (*"laten we gaan"*); D-203 t/m D-206 uitgegeven; jurist-check blijft voorwaarde voor live-gebruikers, sim eerst · raakt Middleware App, Web, D-199.
+- 2026-12-10 · spoor C · **Ferry: script wordt niet verder als bron gedeeld; toegang loopt via het maandabonnement op TradingView (invite-only)** → `pine/deploy/share/` bevroren op v3.13.9 · raakt Pine Dev, inbox 62.
+- 2026-12-10 · spoor C · **Ferry: betaling is de poort — mislukt de betaling, dan doe je niet meer mee; één onboarding; support via vragen-credits, daarboven $250/uur; kosten worden in de onboarding opgesomd** · raakt D-204, D-206.
+- 2026-12-10 · D-199 · **Routesleutel herzien: URL-token per gebruiker (D-203) in plaats van groepssleutel in het account-veld**; eigen vloot houdt voorlopig het account-veld · raakt Middleware App.
 - 2026-12-10 · plan · **`docs/PLAN-2026-12-10-mex-voor-derden.md`: MEX voor derden (eigen Discord-kanaal, eigen webhook-URL, eigen inlog, upload-plicht, $250/uur buiten standaard) — besluiten Ferry 10-12.** Hangt achter fase 3 en de settings-tab; 🔴 jurist vóór de eerste live-gebruiker (vergunningplicht), tot die tijd alleen sim-accounts · raakt Middleware App, Web, D-199, D-201.
 - 2026-12-10 · D-199 · **BESLIST door Ferry: qty blijft in Pine, dagcaps via de middleware.** Fan-out raakt `quantity` dus niet; accounts met een andere qty draaien als aparte chart met eigen `mwStrategy`-sleutel · raakt D-199, D-53 (vangnet blijft vangnet), D-110.
 - 2026-12-10 · D-200 · **BESLIST door Ferry: drie Discord-kanalen (eval · funded · live) plus mogelijk een vierde voor persoonlijke accounts; routing uit de config, niet uit het naampatroon** · raakt `NotifyRoute`, D-78 §2/§3.

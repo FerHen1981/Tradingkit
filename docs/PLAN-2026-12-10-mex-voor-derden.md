@@ -16,6 +16,20 @@
 | 5 | **Gebruiker is verplicht zijn documenten (fills/statements) te uploaden** om zijn stand actueel te houden | Upload-flow in de app; zonder upload toont de app alleen "verstuurd/bevestigd", gelabeld als zodanig |
 | 6 | Alles buiten het standaardpakket: **$250 per uur** | Het standaardpakket moet dus scherp afgebakend zijn (§2) |
 
+## 0b. Antwoorden Ferry 10-12 (tweede ronde) — op de punten uit §3
+
+| Punt | Antwoord | Gevolg |
+|---|---|---|
+| 1 vergunning | *"laten we gaan"* | Bouwen start. **De jurist-check blijft de voorwaarde voor de eerste live-gebruiker**; eval/funded (sim) eerst. |
+| 2 firma-regels | *"dat komt wel goed"* | Ferry's risico-afweging; in de voorwaarden blijft staan dat de gebruiker zelf instaat voor zijn firma-regels. |
+| 3 voorwaarden · 4 privacy | *"die regelen we wel"* | SM schrijft het concept (D-205); Ferry laat het toetsen. |
+| 5 bedrijfsmatig | *"kan ook privé"* | Geen eis op ondernemingsvorm; facturatie-keuze bij Ferry. |
+| 6 kosten | onboarding geeft een **opsomming van de kosten** | Kostenlijst is stap 1 van het stappenplan (`docs/onboarding-derden.md`). |
+| 7 script | **niet verder delen**; toegang via het **maandabonnement**, draaiend op TradingView | Script als invite-only op TradingView, gekoppeld aan betaling. `pine/deploy/share/` wordt bevroren op v3.13.9 en niet meer bijgewerkt. |
+| 8 storing | SL/TP worden **bij entry als bracket bij de broker gezet** | Correct: `dollar_sl`/`dollar_tp` zitten in de PMT-body, de broker houdt ze. Wat bij uitval wél wegvalt: trailing/breakeven-updates en de halt-close. Zo benoemen in de voorwaarden. |
+| 9 offboarding | **één onboarding**; mislukt de betaling, dan doe je niet meer mee | Betaling is de poort: niet betaald → URL-token uit, script-toegang uit, kanaal archief. Automatisch, geen handwerk. |
+| 10 support | betaald = een aantal vragen, **mogelijk op credits** | Credits per maand in het abonnement; daarboven $250/uur. Aantal: Ferry. |
+
 ## 1. Fasen
 
 ```

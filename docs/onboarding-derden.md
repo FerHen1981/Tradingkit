@@ -132,4 +132,4 @@ positie te volgen.
 - **Wie:** alleen Ferry als beheerder. Geen verkoop of delen met derden, behalve de
   leveranciers die nodig zijn om de dienst te leveren.
 - **Jouw rechten:** inzage, correctie, verwijdering, overdracht; één bericht in je kanaal
-  of aan `[FERRY: e-mail]`.
+  of aan **ferry.hendriks@outlook.com**.

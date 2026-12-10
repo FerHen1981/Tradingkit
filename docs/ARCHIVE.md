@@ -44,11 +44,17 @@ over een volle branch.
 ### D-86 · fase 3 · _Pine Dev_
 | **D-86** | 3 | todo | Pine Dev | **Eén canoniek alert per script in plaats van vijf routes.** Alle 13 scripts van de `v1_0_0`-lijn. ⛔ **Geen enkele wijziging aan entry-, exit- of risicologica** — alleen de alert-plumbing. Dat onderscheid is niet cosmetisch: het is de grond waarop besloten is dat de OOS-klok **niet** op nul gaat (Ferry 27-09, zie `DECISIONS.md`). **Acceptatie: een diff die aantoont dat uitsluitend plumbing wijzigde.** Kan dat niet aangetoond worden, dan gaat de klok alsnog op nul. |
 
+> ↩️ **10-12: terug op het bord** (`docs/SPRINT.md`, fase 3) — Ferry vroeg fan-out per account, Discord per fase/persoon en scripts die zowel direct als via de middleware werken. Tekst hier blijft als historie.
+
 ### D-87 · fase 3 · _Middleware App_
 | **D-87** | 3 | todo | Middleware App | **Payload-bouwers in de middleware.** De PMT-JSON, de Discord-embed, het PineConnector-commando en de journaalregel worden voortaan in de middleware gebouwd uit het canonieke event (D-77) plus de config (D-78). Dat is de code die vandaag in Pine staat. |
 
+> ↩️ **10-12: terug op het bord** (`docs/SPRINT.md`, fase 3) — Ferry vroeg fan-out per account, Discord per fase/persoon en scripts die zowel direct als via de middleware werken. Tekst hier blijft als historie.
+
 ### D-88 · fase 3 · _Middleware App_
 | **D-88** | 3 | todo | Middleware App | **Schaduwdraai en omschakeling.** Beide wegen draaien een **volle handelsweek** naast elkaar in `DRY_RUN` en de oude en nieuwe payloads worden **byte-voor-byte** vergeleken op echt verkeer. Pas bij **nul verschil** gaat de oude weg eruit. 🔴 Een verschil in een PMT-payload is een verkeerde order — hier wordt niet op gevoel omgeschakeld. |
+
+> ↩️ **10-12: terug op het bord** (`docs/SPRINT.md`, fase 3) — Ferry vroeg fan-out per account, Discord per fase/persoon en scripts die zowel direct als via de middleware werken. Tekst hier blijft als historie.
 
 ### D-90 · fase 4 · _Middleware App_
 | **D-90** | 4 | todo | Middleware App | **T1 — de gemodelleerde laag.** Uit het canonieke event (D-77): wat de strategie *bedoelde*, direct zichtbaar. Bevat geen slippage en geen echte commissie, en moet dat ook nooit suggereren. |

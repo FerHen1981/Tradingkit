@@ -9,6 +9,8 @@
 
 ---
 
+- 2026-12-10 · D-206 · **BESLIST door Ferry: MEX-abonnement minimaal $250/maand, betaling via Stripe, opzeg- en bewaartermijn 30 werkdagen, activiteit loopt via Curaçao**; credits op SM-voorstel: 2 per maand, losse credit $50 · raakt D-203, D-204, `docs/onboarding-derden.md`.
+- 2026-12-10 · D-205 · **Jurist-briefing geschreven (`docs/jurist-briefing-derden.md`); Ferry regelt het gesprek.** Curaçao-structuur maakt de rechtskeuze (NL/Curaçao) een jurist-vraag; AVG geldt hoe dan ook voor EU-gebruikers · raakt voorwaarden §10, privacy.
 - 2026-12-10 · spoor C · **BESLIST door Ferry: MEX voor derden gaat van start** (*"laten we gaan"*); D-203 t/m D-206 uitgegeven; jurist-check blijft voorwaarde voor live-gebruikers, sim eerst · raakt Middleware App, Web, D-199.
 - 2026-12-10 · spoor C · **Ferry: script wordt niet verder als bron gedeeld; toegang loopt via het maandabonnement op TradingView (invite-only)** → `pine/deploy/share/` bevroren op v3.13.9 · raakt Pine Dev, inbox 62.
 - 2026-12-10 · spoor C · **Ferry: betaling is de poort — mislukt de betaling, dan doe je niet meer mee; één onboarding; support via vragen-credits, daarboven $250/uur; kosten worden in de onboarding opgesomd** · raakt D-204, D-206.

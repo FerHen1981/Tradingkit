@@ -46,7 +46,7 @@ Zonder upload toont de app alleen "verstuurd" en "bevestigd", en dat staat er da
 | PickMyTrade | PMT | **$50/maand** of $500/jaar | één abonnement per broker-login |
 | Prop-firm-account, voorbeelden 50K | de firma | FundedNext Rapid Pro **$149,99** eerste keer / $174,99 herhaald / reset $172,99 · Topstep Combine **$49/maand** (+ $149 activatie bij funded) · andere firma's: eigen prijslijst | uit `data/propfirms.json`; eval-fee komt terug als je faalt en opnieuw koopt |
 | Broker-commissie | Tradovate/Rithmic | per contract per kant, bv. micro's ≈ $0,37–0,52 incl. fees | afhankelijk van firma-plan |
-| **MEX-abonnement** | Ferry | **`[FERRY: maandprijs]`** per maand | inclusief: kanaal, URL, script-toegang, app-inlog, `[FERRY: n]` vragen-credits per maand |
+| **MEX-abonnement** | Ferry | **$250 per maand** (basistarief; hogere tiers mogelijk) | inclusief: kanaal, URL, script-toegang, app-inlog, **2 vragen-credits** per maand |
 | Extra hulp | Ferry | **$250 per uur** | alles buiten §3.2 |
 
 De gebruiker betaalt alle posten zelf, rechtstreeks aan de leverancier. Ferry int alleen het
@@ -55,7 +55,7 @@ MEX-abonnement en het uurtarief.
 ## 3. Spelregels
 
 ### 3.1 Betaling is de poort
-Eén onboarding. Het abonnement loopt per maand via `[FERRY: betaalweg]`. Mislukt een betaling,
+Eén onboarding. Het abonnement loopt per maand via **Stripe** (automatische incasso op kaart). Mislukt een betaling,
 dan gaat je URL uit, wordt je script-toegang ingetrokken en je kanaal gearchiveerd. Er is
 geen tweede onboarding; opnieuw meedoen betekent opnieuw betalen en opnieuw door het
 stappenplan.
@@ -63,20 +63,26 @@ stappenplan.
 ### 3.2 Wat inbegrepen is, en wat niet
 Inbegrepen: het kanaal, de URL, het script (invite-only op TradingView), het stappenplan,
 de app-inlog met je eigen cijfers, de bot-herinneringen, en de extra's zodra ze er zijn
-(nieuws-waarschuwingen, payout-radar, weekrapport). Plus `[FERRY: n]` vragen per maand.
+(nieuws-waarschuwingen, payout-radar, weekrapport). Plus **2 vragen** per maand.
 Niet inbegrepen, $250 per uur: eigen instellingen buiten de vaste configuratie, hulp bij
 TradingView-, PMT- of broker-problemen die niet aan de server liggen, analyse van je eigen
 resultaten, firma-keuze, migraties, alles wat één gebruiker apart vraagt.
 
 ### 3.3 Vragen-credits
-`[FERRY: n]` credits per maand, één vraag = één credit, niet overdraagbaar, vervallen aan het
-eind van de maand. Op nul: $250 per uur of wachten tot de volgende maand.
+**2 credits per maand**, één vraag = één credit, een antwoord van maximaal 15 minuten werk, niet
+overdraagbaar, vervallen aan het eind van de maand. Op nul: losse credits à **$50** per stuk, of
+$250 per uur voor alles wat groter is dan één vraag.
+
+*Waarom 2 en $50:* een vraag van 15 minuten kost tegen het uurtarief $62,50. Twee credits zijn
+dus $125 aan tijd op een abonnement van $250 — de helft, meer wordt ongezond. Een losse credit
+à $50 ligt net onder het uurtarief zodat kopen aantrekkelijker is dan zeuren, maar niet zo laag
+dat vragen stellen goedkoper wordt dan zelf lezen.
 
 ### 3.4 Je plicht: statements uploaden
 De server weet wat hij verstuurd heeft en wat PMT antwoordde. Hij weet **niet** wat er echt
 gevuld is, tegen welke prijs, en wat je saldo is. Dat weet alleen je broker. Je uploadt
 daarom je statements/fills in de app; zonder upload toont de app alleen "verstuurd" en
-"bevestigd", en dat zegt hij er dan bij. De bot herinnert je na `[FERRY: n]` dagen zonder upload.
+"bevestigd", en dat zegt hij er dan bij. De bot herinnert je na **10 werkdagen** zonder upload.
 
 ### 3.5 Wat de server wél en níét doet bij een storing
 Stop-loss en take-profit worden **bij de entry als order bij je broker gezet**. Valt de server
@@ -104,13 +110,13 @@ positie te volgen.
    jouw orders door te sturen. Het wordt in geen scherm getoond. De server zelf heeft het
    nodig en wie de server beheert kan er technisch bij; het wordt niet gelezen, gedeeld of
    voor iets anders gebruikt.
-7. **Betaling en einde.** §3.1. Bij einde worden je URL, token en kanaal binnen `[FERRY: n]`
-   dagen verwijderd; geüploade statements worden gewist tenzij je ze zelf eerder downloadt.
+7. **Betaling en einde.** §3.1. Opzegtermijn **30 werkdagen**. Bij einde worden je URL, token en kanaal binnen **30 werkdagen**
+   verwijderd; geüploade statements worden gewist tenzij je ze zelf eerder downloadt.
 8. **Script.** Toegang is persoonlijk; delen, kopiëren of doorverkopen van het script of
    de URL beëindigt het abonnement zonder restitutie.
-9. **Wijzigingen.** Voorwaarden en prijzen kunnen wijzigen met `[FERRY: n]` dagen aankondiging
+9. **Wijzigingen.** Voorwaarden en prijzen kunnen wijzigen met **30 werkdagen** aankondiging
    in je kanaal; doorgaan na die termijn is instemmen.
-10. **Recht.** Nederlands recht, `[FERRY: rechtbank]`.
+10. **Recht.** `[JURIST: Curaçao of Nederland — volgt uit waar de onderneming en de server staan; zie docs/jurist-briefing-derden.md vraag 1]`.
 
 ## 5. Concept privacyverklaring (laten toetsen)
 
@@ -119,9 +125,9 @@ positie te volgen.
   verstuurd zijn en de antwoorden van PMT, en de statements die je uploadt.
 - **Waarom:** om jouw signalen door te sturen, jouw meldingen in jouw kanaal te zetten, jouw
   cijfers in de app te tonen en het abonnement te factureren.
-- **Waar:** op een server in `[FERRY: land/hoster]`; Discord en TradingView verwerken hun
+- **Waar:** op een server **via Curaçao** `[JURIST: welke wet geldt op de verwerking; AVG geldt hoe dan ook voor gebruikers in de EU]`; Discord en TradingView verwerken hun
   eigen deel onder hun eigen voorwaarden.
-- **Hoe lang:** zolang je abonnement loopt plus `[FERRY: n]` dagen; factuurgegevens zo lang
+- **Hoe lang:** zolang je abonnement loopt plus **30 werkdagen**; factuurgegevens zo lang
   de wet eist.
 - **Wie:** alleen Ferry als beheerder. Geen verkoop of delen met derden, behalve de
   leveranciers die nodig zijn om de dienst te leveren.

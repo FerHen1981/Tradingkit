@@ -9,6 +9,7 @@
 
 ---
 
+- 2026-12-10 · plan · **`docs/PLAN-2026-12-10-mex-voor-derden.md`: MEX voor derden (eigen Discord-kanaal, eigen webhook-URL, eigen inlog, upload-plicht, $250/uur buiten standaard) — besluiten Ferry 10-12.** Hangt achter fase 3 en de settings-tab; 🔴 jurist vóór de eerste live-gebruiker (vergunningplicht), tot die tijd alleen sim-accounts · raakt Middleware App, Web, D-199, D-201.
 - 2026-12-10 · D-199 · **BESLIST door Ferry: qty blijft in Pine, dagcaps via de middleware.** Fan-out raakt `quantity` dus niet; accounts met een andere qty draaien als aparte chart met eigen `mwStrategy`-sleutel · raakt D-199, D-53 (vangnet blijft vangnet), D-110.
 - 2026-12-10 · D-200 · **BESLIST door Ferry: drie Discord-kanalen (eval · funded · live) plus mogelijk een vierde voor persoonlijke accounts; routing uit de config, niet uit het naampatroon** · raakt `NotifyRoute`, D-78 §2/§3.
 - 2026-12-10 · D-201 · **Ferry: accounts van andere gebruikers via de middleware met een persoonlijk Discord-kanaal per gebruiker**, zodat ze op de MEX-server staan en onder de dagcaps vallen · voorwaarde: hun PMT-token + account-ID in de kluis · raakt D-85, `pine/deploy/share/`.

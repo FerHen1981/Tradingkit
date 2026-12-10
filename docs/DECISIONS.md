@@ -9,6 +9,7 @@
 
 ---
 
+- 2026-12-10 · D-206 · 🔴 **Stripe accepteert geen onderneming op Curaçao** (Stripe-support, gemeten 10-12). Open besluit Ferry: Stripe op NL (privé/NL-entiteit) of andere provider · raakt betaalpoort, facturatie, `docs/inrichting-bot-stripe.md`.
 - 2026-12-10 · spoor C · **BESLIST door Ferry: juridische toets komt later, bouwen gaat door** (*"juristen en legal zien we later wel"*). Concern is één keer gemeld en door Ferry gewogen. Enige rem die blijft: derden starten op sim-accounts (eval/funded); een live brokeraccount van een derde pas na expliciet akkoord van Ferry · raakt D-203..D-206, onboarding §1 stap 2.
 - 2026-12-10 · D-206 · **BESLIST door Ferry: MEX-abonnement minimaal $250/maand, betaling via Stripe, opzeg- en bewaartermijn 30 werkdagen, activiteit loopt via Curaçao**; credits op SM-voorstel: 2 per maand, losse credit $50 · raakt D-203, D-204, `docs/onboarding-derden.md`.
 - 2026-12-10 · D-205 · **Jurist-briefing geschreven (`docs/jurist-briefing-derden.md`); Ferry regelt het gesprek.** Curaçao-structuur maakt de rechtskeuze (NL/Curaçao) een jurist-vraag; AVG geldt hoe dan ook voor EU-gebruikers · raakt voorwaarden §10, privacy.

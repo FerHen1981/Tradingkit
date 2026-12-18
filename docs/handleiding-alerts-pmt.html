@@ -1,0 +1,312 @@
+<title>MEX alert-handleiding</title>
+<meta name="claude:search" content="Stap-voor-stap handleiding voor het instellen van de MEX-scripts (El Tesoro, El Toro) met een directe PickMyTrade-webhook in TradingView. Waar je token, account-ID en webhook-URL in PickMyTrade vindt, welke script-inputs je invult (datums, aantal contracten, firma-preset, routes) en hoe je de alert aanmaakt zonder 415-fouten. Met schematische tekeningen van de schermen.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: één kolom leesbreedte, genummerde stappen met links een tekening, rechts de velden-tabel. */
+:root{
+  --bg:#f6f4ef; --fg:#1b2430; --muted:#5a6573; --line:#d9d4c8; --panel:#ffffff;
+  --accent:#0b5fa5; --accent-soft:#e3eef9; --ok:#1d7a4a; --ok-soft:#e2f3e8; --warn:#9a4d00; --warn-soft:#fdf0dc; --bad:#a3262c; --bad-soft:#fbe5e6;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141922; --fg:#e8e6df; --muted:#a4acb8; --line:#2d3644; --panel:#1c232e;
+  --accent:#6fb1ec; --accent-soft:#1c2f44; --ok:#5fcb8d; --ok-soft:#173224; --warn:#f0b35a; --warn-soft:#3a2a12; --bad:#f08a8f; --bad-soft:#3c1d1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141922; --fg:#e8e6df; --muted:#a4acb8; --line:#2d3644; --panel:#1c232e;
+  --accent:#6fb1ec; --accent-soft:#1c2f44; --ok:#5fcb8d; --ok-soft:#173224; --warn:#f0b35a; --warn-soft:#3a2a12; --bad:#f08a8f; --bad-soft:#3c1d1f; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-block:2.5rem 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:2rem;line-height:1.15;margin:0 0 .4rem;text-wrap:balance;font-weight:600}
+h2{font-size:1.35rem;margin:0 0 .75rem;font-weight:600;text-wrap:balance}
+h3{font-size:1rem;margin:1rem 0 .35rem;font-weight:600}
+p{margin:0 0 .8rem;max-width:68ch}
+.lead{color:var(--muted);font-size:1.05rem;max-width:68ch}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.toc{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.25rem 0 2.5rem}
+.toc a{display:inline-block;padding:.35rem .7rem;border:1px solid var(--line);border-radius:999px;font-size:.9rem;color:var(--fg);text-decoration:none;background:var(--panel)}
+.toc a:hover,.toc a:focus-visible{border-color:var(--accent);outline:none}
+section.step{display:grid;grid-template-columns:3.2rem 1fr;gap:0 1rem;padding:2rem 0;border-top:1px solid var(--line)}
+.num{font-family:var(--mono);font-size:1.6rem;color:var(--accent);line-height:1;padding-top:.15rem}
+.body{min-width:0}
+figure{margin:1rem 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.75rem;overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;max-width:100%}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.5rem}
+table{width:100%;border-collapse:collapse;font-size:.93rem;margin:.75rem 0 1rem}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.05em;text-transform:uppercase}
+td:first-child{white-space:nowrap}
+.tw{overflow-x:auto}
+code,kbd{font-family:var(--mono);font-size:.9em;background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:.75rem 1rem;border-radius:0 6px 6px 0;margin:1rem 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+.callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+.callout p:last-child{margin-bottom:0}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:.1rem .5rem;border-radius:999px;vertical-align:middle}
+.pill.on{background:var(--ok-soft);color:var(--ok)} .pill.off{background:var(--bad-soft);color:var(--bad)} .pill.set{background:var(--accent-soft);color:var(--accent)}
+ol.plain{padding-left:1.2rem;margin:0 0 .8rem} ol.plain li{margin-bottom:.35rem}
+ul.plain{padding-left:1.2rem;margin:0 0 .8rem} ul.plain li{margin-bottom:.3rem}
+.check{list-style:none;padding:0;margin:0}
+.check li{display:grid;grid-template-columns:1.4rem 1fr;gap:.5rem;padding:.4rem 0;border-bottom:1px dashed var(--line)}
+.check li::before{content:"☐";color:var(--accent);font-size:1.1rem;line-height:1.2}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+/* svg tokens */
+.sv-panel{fill:var(--panel);stroke:var(--line)} .sv-field{fill:var(--bg);stroke:var(--line)} .sv-txt{fill:var(--fg);font-family:var(--font);font-size:11px}
+.sv-mut{fill:var(--muted);font-family:var(--font);font-size:10px} .sv-mono{fill:var(--fg);font-family:var(--mono);font-size:10px}
+.sv-acc{fill:var(--accent)} .sv-accsoft{fill:var(--accent-soft);stroke:var(--accent)} .sv-ok{fill:var(--ok)} .sv-bad{fill:var(--bad)} .sv-warn{fill:var(--warn)}
+.sv-tag{fill:var(--accent);font-family:var(--mono);font-size:10px;font-weight:500}
+@media (max-width:560px){section.step{grid-template-columns:1fr}.num{padding-bottom:.25rem}h1{font-size:1.6rem}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">MEX Traders · El Tesoro MGC · El Toro NQ · versie v3.13.9-pmt</div>
+  <h1>Van script tot eerste order via PickMyTrade</h1>
+  <p class="lead">Deze handleiding leidt je in zeven stappen door TradingView en PickMyTrade. Houd de volgorde aan: bijna elke fout die we zien komt doordat een oude alert is blijven staan of de alertconditie verkeerd staat.</p>
+
+  <nav class="toc" aria-label="Inhoud">
+    <a href="#stap1">1 · Wat je nodig hebt</a>
+    <a href="#stap2">2 · PickMyTrade: token, account-ID, URL</a>
+    <a href="#stap3">3 · Script op de chart</a>
+    <a href="#stap4">4 · Inputs invullen</a>
+    <a href="#stap5">5 · Oude alerts weg</a>
+    <a href="#stap6">6 · Nieuwe alert aanmaken</a>
+    <a href="#stap7">7 · Controleren</a>
+    <a href="#fouten">Foutmeldingen</a>
+  </nav>
+
+  <section class="step" id="stap1">
+    <div class="num">1</div>
+    <div class="body">
+      <h2>Wat je nodig hebt voordat je begint</h2>
+      <ul class="check">
+        <li>Een betaald TradingView-plan (Essential of hoger). Het gratis plan kan geen webhooks versturen.</li>
+        <li>Tweestapsverificatie (2FA) aan op je TradingView-account. Zonder 2FA weigert TradingView het webhook-veld.</li>
+        <li>Een PickMyTrade-abonnement met je Tradovate- of Rithmic-login gekoppeld onder <em>Connected Accounts</em>.</li>
+        <li>Het juiste scriptbestand: <code>EL_TESORO_MGC_PMT-direct.pine</code> of <code>EL_TORO_NQ_PMT-direct.pine</code>. De titel op de chart eindigt op <code>v3.13.9-pmt</code>.</li>
+        <li>Van je prop-firm: het programma (bijvoorbeeld FundedNext Rapid Pro 50K, Topstep Combine 50K) en de startdatum van het account.</li>
+      </ul>
+      <div class="callout warn"><p><strong>Oudere versies werken niet rechtstreeks op PMT.</strong> Alles tot en met v3.13.9 zonder <code>-pmt</code> stuurt tekstberichten mee die PickMyTrade met een 415-fout weigert. Vervang het script én de alert.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="stap2">
+    <div class="num">2</div>
+    <div class="body">
+      <h2>In PickMyTrade: token, account-ID en webhook-URL ophalen</h2>
+      <p>Je hebt drie waarden nodig. Alle drie staan in PickMyTrade; typ ze nooit over maar kopieer ze met de knoppen.</p>
+      <figure>
+        <svg viewBox="0 0 760 300" role="img" aria-labelledby="f1t"><title id="f1t">Schematische weergave van het Generate Alert-scherm in PickMyTrade</title>
+          <rect x="1" y="1" width="758" height="298" rx="8" class="sv-panel"/>
+          <rect x="1" y="1" width="758" height="38" rx="8" class="sv-field"/>
+          <text x="18" y="25" class="sv-txt" font-weight="600">PickMyTrade</text>
+          <text x="120" y="25" class="sv-mut">Dashboard</text><text x="190" y="25" class="sv-txt" font-weight="600">Generate Alert</text><text x="290" y="25" class="sv-mut">Connected Accounts</text><text x="420" y="25" class="sv-mut">Logs</text>
+          <circle cx="735" cy="20" r="11" class="sv-accsoft"/><text x="729" y="24" class="sv-mut">👤</text>
+          <!-- top right buttons -->
+          <rect x="470" y="52" width="130" height="28" rx="5" class="sv-accsoft"/><text x="483" y="70" class="sv-txt">Copy Webhook URL</text>
+          <rect x="612" y="52" width="100" height="28" rx="5" class="sv-accsoft"/><text x="628" y="70" class="sv-txt">Copy token</text>
+          <text x="470" y="100" class="sv-tag">① webhook-URL</text><text x="612" y="100" class="sv-tag">② token</text>
+          <!-- form -->
+          <text x="24" y="70" class="sv-mut">Account</text>
+          <rect x="24" y="78" width="300" height="30" rx="5" class="sv-field"/><text x="34" y="98" class="sv-mono">Tradovate · DEMO · 2393xxx ▾</text>
+          <text x="24" y="130" class="sv-tag">③ account-ID (het nummer in de keuzelijst)</text>
+          <text x="24" y="165" class="sv-mut">Symbol</text><rect x="24" y="173" width="140" height="30" rx="5" class="sv-field"/><text x="34" y="193" class="sv-mono">MGC</text>
+          <text x="184" y="165" class="sv-mut">Quantity</text><rect x="184" y="173" width="80" height="30" rx="5" class="sv-field"/><text x="194" y="193" class="sv-mono">1</text>
+          <text x="24" y="235" class="sv-mut">Generated JSON</text>
+          <rect x="24" y="243" width="690" height="44" rx="5" class="sv-field"/>
+          <text x="34" y="262" class="sv-mono">{ "symbol": "MGC", "data": "buy", "token": "••••••••••", "multiple_accounts": [{ "account_id": "2393xxx", … }] }</text>
+          <text x="34" y="280" class="sv-mut">Je hebt dit JSON-blok níét nodig: het MEX-script bouwt het bericht zelf.</text>
+        </svg>
+        <figcaption>Schematische tekening, geen schermafbeelding. De knoppen rechtsboven geven de webhook-URL en het token. Het account-ID staat in de keuzelijst <em>Account</em> en onder <em>Connected Accounts</em>.</figcaption>
+      </figure>
+      <div class="tw"><table>
+        <thead><tr><th>Waarde</th><th>Waar in PickMyTrade</th><th>Let op</th></tr></thead>
+        <tbody>
+          <tr><td>① Webhook-URL</td><td>Generate Alert → knop <em>Copy Webhook URL</em> (rechtsboven)</td><td>Gebruik precies de URL die de knop geeft. Het getal achter <code>?t=</code> is níét je token.</td></tr>
+          <tr><td>② Token</td><td>Generate Alert → knop <em>Copy token</em>, ook via het profielmenu</td><td>Behandel het als een wachtwoord. Eén login heeft één token. Lekt het, vernieuw het in PMT en pas je script aan.</td></tr>
+          <tr><td>③ Account-ID</td><td>Keuzelijst <em>Account</em> op Generate Alert, of <em>Connected Accounts</em> / <em>Risk Settings</em></td><td>Demo en live hebben een verschillend ID. Kopieer het nummer, typ het niet over.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="step" id="stap3">
+    <div class="num">3</div>
+    <div class="body">
+      <h2>Het script op de juiste chart zetten</h2>
+      <ol class="plain">
+        <li>Open in TradingView de <strong>Pine Editor</strong> (onderaan), kies <em>Open → New blank strategy</em>, verwijder de inhoud en plak het volledige scriptbestand.</li>
+        <li>Klik <strong>Save</strong> en daarna <strong>Add to chart</strong>.</li>
+        <li>Zet de chart op het juiste instrument en tijdframe:
+          <ul class="plain">
+            <li>El Tesoro → <code>MGC</code> (micro goud), 1-minuut.</li>
+            <li>El Toro → <code>NQ</code> (Nasdaq), 1-minuut.</li>
+          </ul>
+          Kies het contract dat je bij PickMyTrade ook verhandelt (bijvoorbeeld <code>MGC1!</code> of het lopende maandcontract); het symbool in de alert moet in PMT bestaan.</li>
+        <li>Controleer dat de titel boven de chart eindigt op <code>v3.13.9-pmt</code>. Staat er iets anders, dan heb je het verkeerde bestand.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="step" id="stap4">
+    <div class="num">4</div>
+    <div class="body">
+      <h2>De inputs invullen</h2>
+      <p>Open de instellingen van het script (tandwiel naast de naam op de chart). De groepen zijn genummerd. Alleen de velden hieronder pas je aan; de rest staat bewust vast.</p>
+      <figure>
+        <svg viewBox="0 0 760 420" role="img" aria-labelledby="f2t"><title id="f2t">Schematische weergave van het inputs-venster van het script</title>
+          <rect x="1" y="1" width="758" height="418" rx="8" class="sv-panel"/>
+          <rect x="1" y="1" width="758" height="36" rx="8" class="sv-field"/>
+          <text x="18" y="24" class="sv-txt" font-weight="600">MΞX EL TESORO · MGC CON EOD · v3.13.9-pmt</text>
+          <text x="560" y="24" class="sv-txt" font-weight="600">Inputs</text><text x="620" y="24" class="sv-mut">Properties   Style   Visibility</text>
+          <!-- group 0 -->
+          <text x="18" y="62" class="sv-mut" font-weight="600">0 · ACCOUNT — Identity</text>
+          <text x="30" y="86" class="sv-txt">PMT/Tradovate Account ID</text><rect x="330" y="70" width="220" height="24" rx="4" class="sv-field"/><text x="338" y="86" class="sv-mono">2393xxx</text>
+          <text x="565" y="86" class="sv-tag">← ③ uit PMT</text>
+          <!-- group 1 -->
+          <text x="18" y="118" class="sv-mut" font-weight="600">1 · TIME — Validity window</text>
+          <text x="30" y="142" class="sv-txt">Valid from</text><rect x="330" y="126" width="220" height="24" rx="4" class="sv-field"/><text x="338" y="142" class="sv-mono">2026-12-18 00:00</text><text x="565" y="142" class="sv-tag">← startdag van je account</text>
+          <text x="30" y="170" class="sv-txt">Valid until</text><rect x="330" y="154" width="220" height="24" rx="4" class="sv-field"/><text x="338" y="170" class="sv-mono">2027-12-18 00:00</text><text x="565" y="170" class="sv-tag">← einddatum account/config</text>
+          <!-- group 4 -->
+          <text x="18" y="202" class="sv-mut" font-weight="600">4 · TRADE — Position sizing</text>
+          <text x="30" y="226" class="sv-txt">Fixed Qty</text><rect x="330" y="210" width="80" height="24" rx="4" class="sv-field"/><text x="338" y="226" class="sv-mono">2</text><text x="565" y="226" class="sv-tag">← aantal contracten</text>
+          <!-- group 8 -->
+          <text x="18" y="258" class="sv-mut" font-weight="600">8 · ACCOUNT — Guard</text>
+          <rect x="30" y="268" width="14" height="14" rx="3" class="sv-ok"/><text x="50" y="280" class="sv-txt">Use firm preset (fills account rules below)</text>
+          <text x="30" y="306" class="sv-txt">Firm program</text><rect x="330" y="290" width="220" height="24" rx="4" class="sv-field"/><text x="338" y="306" class="sv-mono">fundednext_50k_rapid_pa ▾</text><text x="565" y="306" class="sv-tag">← jouw firma + fase</text>
+          <text x="30" y="334" class="sv-txt">Account start (balans telt hiervanaf)</text><rect x="330" y="318" width="220" height="24" rx="4" class="sv-field"/><text x="338" y="334" class="sv-mono">2026-12-18 00:00</text><text x="565" y="334" class="sv-tag">← activatiedatum</text>
+          <!-- group 10 -->
+          <text x="18" y="366" class="sv-mut" font-weight="600">10 · SIGNAL — Alerts</text>
+          <rect x="30" y="376" width="14" height="14" rx="3" class="sv-ok"/><text x="50" y="388" class="sv-txt">→ PMT Tradovate</text>
+          <rect x="200" y="376" width="14" height="14" rx="3" class="sv-field"/><text x="220" y="388" class="sv-txt">→ PMT Rithmic</text>
+          <rect x="340" y="376" width="14" height="14" rx="3" class="sv-field"/><text x="360" y="388" class="sv-txt">→ PineConnector</text>
+          <rect x="490" y="376" width="14" height="14" rx="3" class="sv-field"/><text x="510" y="388" class="sv-txt">→ Discord</text>
+          <rect x="590" y="376" width="14" height="14" rx="3" class="sv-field"/><text x="610" y="388" class="sv-txt">→ Journal (CSV)</text>
+          <text x="30" y="412" class="sv-txt">PMT Token</text><rect x="330" y="396" width="220" height="22" rx="4" class="sv-field"/><text x="338" y="411" class="sv-mono">••••••••••••••••••••</text><text x="565" y="411" class="sv-tag">← ② uit PMT</text>
+        </svg>
+        <figcaption>Schematische tekening van het inputs-venster. Groen vinkje = aan, leeg vakje = uit. De groepsnamen en veldnamen zijn letterlijk die van het script.</figcaption>
+      </figure>
+      <div class="tw"><table>
+        <thead><tr><th>Groep · veld</th><th>Zet op</th><th>Waarom</th></tr></thead>
+        <tbody>
+          <tr><td>0 · PMT/Tradovate Account ID</td><td><span class="pill set">invullen</span> het account-ID uit stap 2 (③)</td><td>Bepaalt op welk brokeraccount de order komt. Dit veld staat ook vooraan in de alertnaam, zodat je in de alertlijst ziet welk account erbij hoort.</td></tr>
+          <tr><td>1 · Valid from</td><td><span class="pill set">datum</span> de dag waarop je account begint te handelen</td><td>Vóór deze datum neemt het script geen enkele entry. Signalen veranderen niet, alleen het handelen begint hier.</td></tr>
+          <tr><td>1 · Valid until</td><td><span class="pill set">datum</span> de dag waarop het account of de configuratie afloopt</td><td>Ná deze datum geen entries meer. Open posities krijgen 24 uur om netjes te sluiten. Zet hem niet te krap, maar ook niet jaren vooruit.</td></tr>
+          <tr><td>4 · Fixed Qty</td><td><span class="pill set">getal</span> aantal contracten per trade</td><td>Het script bepaalt het aantal, niet PickMyTrade. Houd het aantal dat bij je accountgrootte en firma-regels past.</td></tr>
+          <tr><td>8 · Use firm preset</td><td><span class="pill on">aan</span></td><td>Vult trailing drawdown, daglimiet, consistency en payout-regels automatisch uit de firma-tabel.</td></tr>
+          <tr><td>8 · Firm program</td><td><span class="pill set">kiezen</span> jouw firma en fase, bijvoorbeeld <code>fundednext_50k_rapid_eval</code> (challenge), <code>fundednext_50k_rapid_pa</code> (funded), <code>topstep_50k_eval</code>, <code>topstep_50k_xfa</code>, <code>mffu_50k_eval</code></td><td><code>_eval</code> = evaluatie/challenge, <code>_pa</code> of <code>_xfa</code> = funded. Verkeerde keuze = verkeerde beschermingsregels.</td></tr>
+          <tr><td>8 · Account start</td><td><span class="pill set">datum</span> activatiedatum van het account</td><td>Vanaf hier telt het script je balans en drawdown mee. Standaard staat hij in 2099, dus vergeet hem niet.</td></tr>
+          <tr><td>10 · → PMT Tradovate</td><td><span class="pill on">aan</span> (staat al aan)</td><td>Dit is de route die de PMT-orders verstuurt. Heb je een Rithmic-account bij PMT, zet dan <em>→ PMT Rithmic</em> aan en Tradovate uit.</td></tr>
+          <tr><td>10 · → Discord · → Journal · → PineConnector</td><td><span class="pill off">uit</span></td><td>Deze routes sturen tekst of andere JSON. Alles wat geen PMT-JSON is geeft bij PickMyTrade een 415-fout.</td></tr>
+          <tr><td>10 · PMT Token</td><td><span class="pill set">invullen</span> het token uit stap 2 (②)</td><td>Het veld toont het token niet op de chart, maar een geëxporteerd script bevat het wél in platte tekst. Deel nooit een export.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Klik <strong>OK</strong>. Open daarna het venster nog één keer om te zien dat alles is blijven staan.</p>
+    </div>
+  </section>
+
+  <section class="step" id="stap5">
+    <div class="num">5</div>
+    <div class="body">
+      <h2>Oude alerts verwijderen</h2>
+      <p>TradingView bevriest een script op het moment dat je de alert aanmaakt. Een nieuwe versie van het script verandert niets aan een alert die al bestaat. Die blijft de oude berichten sturen, met de oude fouten.</p>
+      <ol class="plain">
+        <li>Open het paneel <strong>Alerts</strong> (de wekker rechts in TradingView).</li>
+        <li>Verwijder elke alert van een MEX-script op dit account: menu <em>⋯</em> → <em>Remove</em>. Ook de alerts die op <em>Stopped</em> staan.</li>
+        <li>Controleer dat de lijst leeg is voor dit account voordat je verder gaat.</li>
+      </ol>
+      <div class="callout bad"><p><strong>Dit is de meest gemaakte fout.</strong> "Ik heb het nieuwe script toch?" Ja, maar de alert draait het oude. Zolang die blijft staan, blijven de 415-fouten komen.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="stap6">
+    <div class="num">6</div>
+    <div class="body">
+      <h2>De nieuwe alert aanmaken</h2>
+      <p>Rechtsklik op de chart → <em>Add alert on …</em>, of gebruik de wekker-knop boven de chart. Vul het venster zo in:</p>
+      <figure>
+        <svg viewBox="0 0 760 470" role="img" aria-labelledby="f3t"><title id="f3t">Schematische weergave van het alertvenster in TradingView</title>
+          <rect x="1" y="1" width="758" height="468" rx="8" class="sv-panel"/>
+          <rect x="1" y="1" width="758" height="36" rx="8" class="sv-field"/>
+          <text x="18" y="24" class="sv-txt" font-weight="600">Create Alert</text>
+          <text x="420" y="24" class="sv-txt" font-weight="600">Settings</text><text x="490" y="24" class="sv-mut">Notifications</text>
+          <text x="18" y="64" class="sv-mut" font-weight="600">Condition</text>
+          <rect x="18" y="72" width="340" height="28" rx="5" class="sv-field"/><text x="28" y="90" class="sv-txt">MΞX EL TESORO · MGC CON EOD · v3.13.9-pmt ▾</text>
+          <rect x="370" y="72" width="300" height="28" rx="5" class="sv-accsoft"/><text x="380" y="90" class="sv-txt" font-weight="600">alert() function calls only ▾</text>
+          <text x="370" y="118" class="sv-tag">← precies deze. Níét "Order fills…"</text>
+          <text x="18" y="150" class="sv-mut" font-weight="600">Expiration</text>
+          <rect x="18" y="158" width="200" height="28" rx="5" class="sv-field"/><text x="28" y="176" class="sv-txt">Open-ended  (of zo ver mogelijk)</text>
+          <text x="230" y="176" class="sv-mut">Op Essential/Plus verloopt een alert na ±2 maanden: zet een herinnering.</text>
+          <text x="18" y="214" class="sv-mut" font-weight="600">Alert name</text>
+          <rect x="18" y="222" width="652" height="28" rx="5" class="sv-field"/><text x="28" y="240" class="sv-mono">2393xxx | MΞX EL TESORO · MGC | TES-MGC-C</text>
+          <text x="18" y="268" class="sv-mut">Laat staan zoals het script hem voorstelt; hij begint met je account-ID.</text>
+          <text x="18" y="300" class="sv-mut" font-weight="600">Message</text>
+          <rect x="18" y="308" width="652" height="40" rx="5" class="sv-field"/><text x="28" y="332" class="sv-mono">{{strategy.order.alert_message}}</text>
+          <rect x="18" y="356" width="652" height="26" rx="4" class="sv-accsoft"/><text x="28" y="373" class="sv-txt" font-weight="600">NIETS typen in dit veld. Het script bouwt het PMT-bericht zelf.</text>
+          <!-- notifications tab preview -->
+          <text x="18" y="412" class="sv-mut" font-weight="600">Tab Notifications</text>
+          <rect x="18" y="420" width="14" height="14" rx="3" class="sv-ok"/><text x="38" y="432" class="sv-txt">Webhook URL</text>
+          <rect x="140" y="416" width="530" height="24" rx="5" class="sv-field"/><text x="150" y="432" class="sv-mono">https://api.pickmytrade.…   (① uit PMT, geplakt met de knop)</text>
+          <rect x="18" y="446" width="14" height="14" rx="3" class="sv-field"/><text x="38" y="458" class="sv-txt">Notify in app (mag aan, optioneel)</text>
+          <rect x="300" y="446" width="14" height="14" rx="3" class="sv-field"/><text x="320" y="458" class="sv-txt">Send email (uit)</text>
+        </svg>
+        <figcaption>Schematische tekening van het alertvenster. Drie dingen tellen: de conditie, het Message-veld dat je met rust laat, en de webhook-URL op de tab Notifications.</figcaption>
+      </figure>
+      <div class="tw"><table>
+        <thead><tr><th>Veld</th><th>Zet op</th><th>Waarom</th></tr></thead>
+        <tbody>
+          <tr><td>Condition, links</td><td>de naam van het MEX-script</td><td>Niet het symbool, niet een indicator.</td></tr>
+          <tr><td>Condition, rechts</td><td><strong>alert() function calls only</strong></td><td>Bij <em>Order fills</em> stuurt TradingView bij elke fill een extra bericht dat PMT niet begrijpt (415). Deze scriptversie maakt dat bericht leeg zodat er nooit een dubbele order ontstaat, maar de fout in je alertlog blijft dan komen.</td></tr>
+          <tr><td>Expiration</td><td>Open-ended, of de verste datum die je plan toestaat</td><td>Op Essential en Plus verloopt een alert na ongeveer twee maanden. Een verlopen alert handelt niet. Zet een herinnering.</td></tr>
+          <tr><td>Alert name</td><td>laten staan</td><td>Het script vult hem met je account-ID vooraan, zodat de alertlijst leesbaar blijft met meerdere accounts.</td></tr>
+          <tr><td>Message</td><td><strong>niet aanpassen</strong></td><td>Alles wat je hier typt gaat als tekst mee en maakt de JSON ongeldig.</td></tr>
+          <tr><td>Notifications → Webhook URL</td><td><span class="pill on">aan</span> + de URL uit stap 2 (①)</td><td>Dit is de enige verbinding met PickMyTrade. Plakken, niet typen.</td></tr>
+          <tr><td>Notifications → overig</td><td>naar wens</td><td><em>Notify in app</em> is handig om te zien dat de alert vuurt. E-mail en push zijn niet nodig.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Klik <strong>Create</strong>. Heb je meerdere accounts, maak dan per account een eigen chart met eigen inputs en een eigen alert; het account-ID zit in het script, niet in de alert.</p>
+    </div>
+  </section>
+
+  <section class="step" id="stap7">
+    <div class="num">7</div>
+    <div class="body">
+      <h2>Controleren dat het werkt</h2>
+      <ol class="plain">
+        <li>Bij de volgende vensteropening van de strategie verschijnt in TradingView geen 415 meer in het alertlog (wekker → <em>Log</em>). Een 415 of 400 betekent: terug naar stap 5 en 6.</li>
+        <li>In PickMyTrade → <em>Logs</em> verschijnt het binnengekomen bericht met status <em>success</em>. Zie je hier niets terwijl TradingView wél vuurde, dan klopt de webhook-URL niet.</li>
+        <li>Bij de eerste echte entry: controleer in Tradovate of Rithmic dat de order met stop en take-profit is geplaatst en dat het aantal klopt met <em>Fixed Qty</em>.</li>
+        <li>Herhaal stap 3 tot 6 voor elk extra account. Eén chart, één script, één alert per account.</li>
+      </ol>
+      <div class="callout ok"><p><strong>Goed teken:</strong> het alertlog toont alleen JSON-berichten die met <code>{"strategy_name":</code> beginnen, en PMT toont ze als <em>success</em>.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="fouten">
+    <div class="num">!</div>
+    <div class="body">
+      <h2>Foutmeldingen en wat ze betekenen</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Melding</th><th>Oorzaak</th><th>Oplossing</th></tr></thead>
+        <tbody>
+          <tr><td>415 Unsupported Media Type</td><td>Er ging tekst in plaats van JSON naar PMT: oude scriptversie, oude alert, conditie op <em>Order fills</em>, Discord/Journal aan, of iets getypt in Message.</td><td>Stap 5 en 6 opnieuw. Controleer dat de titel op <code>-pmt</code> eindigt.</td></tr>
+          <tr><td>400 Bad Request</td><td>Lege of onvolledige body, meestal een fill-bericht bij conditie <em>Order fills</em>.</td><td>Conditie op <em>alert() function calls only</em>.</td></tr>
+          <tr><td>401 / "invalid token"</td><td>Token verkeerd gekopieerd of vernieuwd in PMT.</td><td>Opnieuw kopiëren met <em>Copy token</em>, in <em>10 · PMT Token</em> plakken.</td></tr>
+          <tr><td>"account not found" / order op verkeerd account</td><td>Account-ID klopt niet, of demo-ID gebruikt op live (of andersom).</td><td>ID uit de keuzelijst kopiëren, niet typen. Demo en live verschillen.</td></tr>
+          <tr><td>"valid ip not found in pool"</td><td>Het adres waarvandaan het bericht komt staat niet in PMT's lijst. Komt bij rechtstreekse TradingView-alerts normaal niet voor.</td><td>Controleer dat de webhook-URL die van PMT is en niet een tussenstation.</td></tr>
+          <tr><td>Alert vuurt niet meer</td><td>Alert verlopen (Essential/Plus: ±2 maanden) of door TradingView gestopt na een fout in het script.</td><td>Alert opnieuw aanmaken; kijk in het alertlog naar de reden.</td></tr>
+          <tr><td>"PMT BLOCKED" label op de chart</td><td>Het script zelf houdt de order tegen: daglimiet, halt of buiten het tijdvenster.</td><td>Geen fout. Lees de reden op het label; het is bescherming van je account.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Veiligheid</h3>
+      <ul class="plain">
+        <li>Deel nooit een export van het script of van de chartlayout: de <em>Properties</em>-tab bevat je token en account-ID in platte tekst. Wis die tab vóór je iets deelt.</li>
+        <li>Zet geen token in Discord, e-mail of screenshots.</li>
+        <li>Denk je dat het token gelekt is: vernieuw het in PickMyTrade. Het oude werkt dan direct niet meer; pas daarna <em>10 · PMT Token</em> aan.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>MEX Traders · handleiding bij scriptversie v3.13.9-pmt (18-12-2026). Prijzen, plannen en knoppen van TradingView en PickMyTrade kunnen wijzigen; de tekeningen zijn schematisch en geen schermafbeeldingen.</footer>
+</div>

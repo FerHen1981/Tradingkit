@@ -1,0 +1,93 @@
+# Herstel middleware + Scriptable-widget — stand 18-12-2026
+
+> SM, op verzoek Ferry 18-12 (*"wat moet er gebeuren om de middleware en de Scriptable-app weer
+> werkend te krijgen"*). Bron: repo + bord; **de VPS zelf kan ik niet zien.** Deel A is wat uit de
+> repo vaststaat, deel B zijn de metingen die Ferry op de VPS doet, deel C de volgorde van herstel.
+
+## A. Wat er aan de hand is (uit repo en bord)
+
+1. **De middleware doet niets omdat er niets te doen is, niet omdat hij kapot is.** Sinds Apex de
+   19 PA's innam staan er geen accounts in de config, staat `routePMT` in de eigen charts uit en
+   komt er geen signaal binnen. Voor de nieuwe accounts (FundedNext, Topstep, Lucid) moet alles
+   opnieuw ingericht: kanalen, accounts, tokens, webhooks, alerts.
+2. **De live code loopt achter op de repo** (D-128): de receiver draait uit een aparte boom
+   (`/root/mex-middleware-b`), niet uit de Tradingkit-checkout. Wat in de repo klaarstaat maar
+   live ontbreekt: Discord-demping (D-116), dagstand-schrijver `fleet_daily` (D-163), runtime-
+   snapshot-script (D-137), widget-token-fix (D-135), settings-tab (D-83/D-84), en alles van
+   fase 3 straks. Eén deploy-ronde sluit dit.
+3. **Fills zijn gestopt op 19-08.** Dashboard, widget en reconciliatie rekenen uit de
+   Fills-CSV's in `EXPORTS_DIR` (handmatig geüpload via `/upload`) plus de Notion Accounts-DB.
+   Geen uploads = bevroren cijfers. De widget is dus niet stuk; hij toont de laatste waarheid
+   die hij kreeg. Er zijn twee bronnen mogelijk: handmatig uploaden per dag, of de Tradovate-
+   poller (`app/tradovate.py`) met inloggegevens per account. ⚠️ Prop-firm-Tradovate-accounts
+   staan API-toegang vaak niet toe; dat moet per firma gecheckt.
+4. **De widget-token kan nu de settings schrijven** (D-135, fix in repo, niet uitgerold). Vóór
+   de widget weer in gebruik gaat moet die fix live, anders is de telefoon-token een schrijftoken.
+5. **`MEX_Today.js` op de telefoon is mogelijk niet de repo-versie** (D-105 historie). De
+   repo-versie leest `https://app.mex-traders.com/api/widget?token=…`; de token-constante in
+   het bestand is een placeholder en moet op de telefoon de echte read-only token zijn.
+
+## B. Metingen op de VPS (Ferry plakt de uitvoer; alles read-only)
+
+```bash
+# 1 — welke services draaien, en sinds wanneer
+systemctl list-units 'mex-*' --all --no-pager
+systemctl list-timers 'mex-*' --all --no-pager
+# 2 — welke code draait de receiver (D-128)
+systemctl cat mex-receiver | grep -E 'ExecStart|WorkingDirectory|EnvironmentFile'
+git -C /root/mex-middleware-b remote -v; git -C /root/mex-middleware-b log --oneline -3; git -C /root/mex-middleware-b status -sb
+# 3 — env-NAMEN (geen waarden) van receiver en viewer
+systemctl show mex-receiver -p EnvironmentFiles --no-pager; sudo grep -oE '^[A-Z_]+' /root/mex-config/.env 2>/dev/null | sort
+systemctl show mex-viewer -p EnvironmentFiles --no-pager
+# 4 — leeft de receiver, en wat zegt hij over dry-run/armed
+curl -s http://127.0.0.1:5000/health || curl -s http://127.0.0.1:8080/health
+# 5 — config-store en kluis: hoeveel accounts/kanalen, welke geheimen (namen)
+curl -s -H "Authorization: Bearer $MEX_CONFIG_API_TOKEN" http://127.0.0.1:5000/api/config | head -c 1500
+curl -s -H "Authorization: Bearer $MEX_CONFIG_API_TOKEN" http://127.0.0.1:5000/api/secrets
+# 6 — fills: laatste bestand
+ls -lt /root/exports | head -5
+# 7 — widget-endpoint met de read-only token (geeft JSON of 401)
+curl -s "https://app.mex-traders.com/api/widget?token=$WIDGET_TOKEN" | head -c 600
+# 8 — fouten van de laatste 24 uur
+journalctl -u mex-receiver -u mex-viewer -u mex-routed-journal --since -24h -p warning --no-pager | tail -40
+```
+(Poortnummers: pas aan naar wat `systemctl cat` toont.)
+
+## C. Volgorde van herstel
+
+**Middleware (receiver) — Middleware App, met Ferry voor de VPS-stappen**
+1. **Deploy-gat dichten (D-128):** de live boom gelijktrekken met de repo (of de service op de
+   Tradingkit-checkout zetten), `dotnet publish`, `systemctl restart mex-receiver`, en daarna
+   `/api/config/audit` → 200 als bewijs dat de nieuwe code draait. Zelfde ronde: snapshot-script
+   installeren (D-137), zodat `docs/runtime-snapshot.md` eindelijk de repo bereikt.
+2. **Kluis vullen** via `PUT /api/secrets/{naam}` (recept in `docs/inrichting-bot-stripe.md` A4):
+   `pmt_tradovate` (token PMT-account 1), `pmt_tradovate_2` (PMT-account 2), `discord_eval`,
+   `discord_funded`, `discord_live`, later `rithmic_pmt`, `discord_personal`.
+3. **Config vullen** via `/api/config` (of de settings-tab zodra D-83/D-84 live zijn): per firma
+   een kanaal (`transport`, `token_ref`, `discord_webhook_ref`), per account een regel
+   (`channel`, `strategy`, `status`, `caps`). Zonder accounts blijft de receiver doorsturen
+   zoals Pine het stuurt — dat is het gedrag van vandaag.
+4. **Env opschonen:** `MEX_ACCOUNT_QTY` weg (D-122: qty blijft in Pine), `MEX_PMT_RITHMIC_ACCOUNTS`
+   weg zodra het kanaal het transport draagt, `MEX_DRY_RUN=false` pas als stap 6 schoon is.
+5. **Eigen charts:** basis-scripts v3.13.9, `routePMT` + `routeDiscord` + `routeJournal` aan,
+   alert-URL = `https://<receiver-host>/signal/<secret>`, conditie *Order fills and alert()
+   function calls* (de middleware leest het journaal uit `alert_message`). Oude alerts weg,
+   nieuwe aanmaken — zelfde regel als voor de directe PMT-gebruikers.
+6. **Proefweek in DRY_RUN:** het fan-out-venster toont per signaal de routed-regels; pas bij nul
+   afwijzingen `MEX_DRY_RUN=false` en `armed:true`.
+
+**Dashboard en widget — Middleware App + Ferry (telefoon)**
+7. **D-135 uitrollen** (zit in stap 1) zodat de widget-token alleen leest.
+8. **Fills-bron kiezen:** (a) dagelijks Fills-CSV per account via `/upload` — werkt vandaag,
+   handwerk; (b) Tradovate-poller met inloggegevens per account in de kluis — alleen als de
+   firma API-toegang toestaat. Zonder een van beide blijft de widget op 19-08 staan.
+9. **Notion Accounts-DB bijwerken:** de 19 Apex-PA's op gearchiveerd, de nieuwe accounts erin;
+   `account_health` en `dashboard_state` lezen die tabel (`NOTION_TOKEN` + `NOTION_ACCOUNTS_DB`).
+10. **Widget op de telefoon:** `middleware/scriptable/MEX_Today.js` uit de repo in Scriptable
+    plakken, de token-constante vervangen door de read-only token, widget-parameter op
+    `today`/`week`/`total`. Test: één keer openen in Scriptable geeft de JSON van `/api/widget`.
+11. **Dagstand (D-163):** `fleet_daily` als timer (06:00) zodat de MEX-Dagstand in Notion zonder
+    handwerk gevuld wordt; de geplande Claude-taken lezen daaruit.
+
+**Wat niet hoeft:** `middleware/app/main.py`, `router.py` en `brokers/` draaien niet live en
+blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het pad.

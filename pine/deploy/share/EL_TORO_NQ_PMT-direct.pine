@@ -6,7 +6,6 @@
 // ============================================================================================
 // ============================================================================================
 // ============================================================================================
-// Naming-only release: EL TESORO | MGC CON EOD | shorttitle TES-MGC-C. Core trading logic preserved from validated lineage.
 // ============================================================================================
 // ============================================================================================
 // ============================================================================================
@@ -36,21 +35,19 @@
 // --------------------------------------------------------------------------------------------
 // ============================================================================================
 //@version=6
-// FULL BUILD: original execution/alerts/account layers retained. PRODUCTION Liquidity-Core defaults mirror the calibrated simulator.
-// v6.8.14 (optimised): memory-safe visuals (drawLast) + recovery-trail A1 fix + FX tick-volume delta note.
-// v2.1.0 (25-08, review Ferry): visuals herbouwd. Groep 12 VISUALS - Strategy draagt nu
-//   dashboard + Signals/TP-SL Levels/Order Levels/Unfilled Orders + trade labels met
-//   Params, PnL/MFE/MAE en vijf account-eventmarkers (DLL, day cap, payout, breach, trail).
-//   Groep 13 VISUALS - Indicators is teruggebracht tot twee FVG-dropdowns (Filled/Unfilled/
-//   Both, In range/All) en drie achtergrondlagen (Filters valid, TimeGate open, Trade Gate
-//   open). Kleuren, Max Boxes, draw-last en gate-transparantie zijn constanten geworden.
-//   Hersteld: de long-entry driehoek ontbrak in de HELE v1_0_0-vloot - "Show Signals"
-//   plotte alleen shorts. Alles in deze release is tekenwerk; geen signaal- of accountlogica.
-// v2.2.0 (25-08): paneelnummering aaneengesloten 0-13 conform INPUT_SPEC_v2. Reference
-//   Timezone en Trading Boundary kregen hun eigen groep (1 en 2), Alerts 11->10, Visuals
-//   Strategy 12->11, Visuals Indicators 13->12, Developer 14->13. Het TIME GATE-blok en de
-//   visuals-inputs zijn fysiek verplaatst zodat de paneelvolgorde numeriek loopt; alleen
-//   declaratievolgorde van inputs, geen enkele berekening verplaatst.
+// v6.8.9 (optimised): memory-safe visuals (drawLast) + recovery-trail A1 fix + FX tick-volume delta note.
+// v6.8.10: auto-guard the delta filter on non-futures assets (forex/CFD/spot).
+// v6.8.11: inputs restructured + firm-preset dropdown (futures).
+// v2.2.0 (25-08, uitrol Ferry): dezelfde herstructurering als de v1_0_0-vloot. Paneel
+//   aaneengesloten 0-13 conform INPUT_SPEC_v2, Engelse labels, groepen 11 VISUALS -
+//   Strategy en 12 VISUALS - Indicators herbouwd (FVG Filled/Unfilled/Both + In range/All,
+//   drie achtergrondlagen, vijf account-eventmarkers, MFE/MAE op het exit-label).
+//   Nieuw en default UIT: de zes signaalfilters (BBWP, EMA, MFI, volumeprofiel,
+//   discount/premium, long/short) en de daily risk-gate uit D-45. Nieuw: de negen
+//   regimevensters en de RTH/ETH-dag-grens. Bot Name komt nu uit de scripttitel.
+//   Hersteld: de long-entry driehoek ontbrak - "Show Signals" plotte alleen shorts.
+//   De MEX policy-laag, eval-tracking, evalTrailEod en Skip Monday blijven staan: die
+//   zijn in EL TORO wel degelijk actief. Geen signaal- of accountlogica gewijzigd.
 // v2.3.0 (25-08, D-41): elke Discord-kaart draagt nu het account vooraan in de description,
 //   zodat de per-kanaal routing van D-28/2 funded en eval uit elkaar kan houden. Het waren er
 //   19 per script, niet de elf uit de melding: RISK OFF, TRAIL ACTIVE, REGIME en de entries
@@ -74,21 +71,10 @@
 //   volgt automatisch uit unitMode. LET OP: staat het risk type van dat symbool/account in
 //   PMT op "Price", dan past PMT breakeven en offset helemaal niet toe - controleer dat
 //   voor je de fix test, anders test je in het donker.
-// v2.2.0 MGC-specifiek (25-08, besluit Ferry optie C): de delta-motor staat nu achter de
-//   dropdown "Delta engine" in groep 9. De tak "TradingView volume delta" is letterlijk
-//   wat dit script altijd draaide, inclusief de auto-guard, en is de DEFAULT - er verandert
-//   vandaag dus geen enkel signaal. De tak "Research OHLCV proxy" is de canonieke engine
-//   uit D-09 waar de Python/.NET-backtester op rekent. LET OP: Pine-pariteit met de
-//   research-engine geldt ALLEEN op de proxy-stand. Omschakelen verandert de signalen en is
-//   een onderzoeksronde vanaf trap 1, geen tweak.
-// Verder weg: de stability-preset-laag (stond op Manual, dus stabilityOn was false en alle
-//   drie de afgeleiden vielen al door naar de gewone inputs), de richtings-uurkaarten
-//   (useDirectionalHours stond uit) en Skip Monday (besluit Ferry 25-08 - stond hier op
-//   true, dus dat is wel een gedragswijziging: Mon 00:00-02:00 ET handelt nu mee).
-// v6.8.15: auto-guard the delta filter on non-futures assets (forex/CFD/spot).
-// v6.8.16: inputs restructured + firm-preset dropdown (futures).
-// v6.9.0: roll/OpEx/news factory — selectable event-regime filters (preset per strategy · account-type · phase).
-// v6.9.1: "→ Middleware" route — emits a lean signal to the fan-out middleware (one alert per strategy).
+// EL TORO FAST | NQ | HF | INTRA | one-hit / time-for-money profile.
+// Frozen eval defaults: 7 NQ · FVG4-12t · proxy-CVD3 · SL90t · TP90t · expiry9.
+// New entries blocked from 16:00 ET; force-flat window remains intact.
+// TP90 intentionally preserves >$3,000 net pass buffer under harsher execution than the 1-tick baseline.
 // v3.0.0 (26-08, OVERHAUL): het dashboard is opnieuw opgezet in drie lagen onder een vaste
 //   kop met het account - INDICATORS (alleen de filters die AAN staan, met hun waarde en
 //   een pijl voor de kant die ze suggereren), ACCOUNT (Today met de cijfers van vandaag,
@@ -132,9 +118,9 @@
 //   Het volumeprofiel komt nu uit de chart-bars in plaats van uit request.security_lower_tf.
 //   Dat is een grovere POC dan de intrabar-versie - een bewuste ruil op een filter dat
 //   default uit staat en waar geen enkele meting op rust. De TradingView-volume-delta-tak
-//   BLIJFT in dit script staan: de motorkeuze is hier een openstaande onderzoeksvraag
-//   (besluit Ferry 25-08, optie C), dus de dropdown en de ta.requestVolumeDelta-tak
-//   blijven. Elders in de vloot is die tak wel verwijderd.
+//   is uit DIT script verwijderd; hij was niet de default en werd nergens gebruikt, maar
+//   ta.requestVolumeDelta draait ook in een tak die nooit gekozen wordt. EL PATRON en
+//   EL TESORO houden die tak wel: daar is de motorkeuze een openstaande vraag (optie C).
 //   Weergave omlaag zoals afgesproken: draw-last 2000 -> 300, max FVG-boxen 40 -> 20,
 //   sessievensters 6 -> 4. Geen analytisch verlies, wel minder tekenwerk per bar.
 // v3.1.1 (26-08): de TRADE-laag verscheen alleen bij een open positie of order op de
@@ -713,15 +699,12 @@
 //   Het zijn twee `plot(style=plot.style_linebr)` op `curStop`/`curLimit`, gezet op de
 //   fill-bar en gewist bij flat. Wat er dan wel speelt staat in `docs/inbox.md`.
 //   DE OOS-KLOK GAAT OP NUL.
-var string SCRIPT_NAME = "MΞX EL TESORO · MGC CON EOD"
-var string currentVersion = "v3.13.9"
-strategy("MΞX EL TESORO · MGC CON EOD · " + currentVersion, shorttitle="TES-MGC-C", overlay=true,
+var string SCRIPT_NAME = "MΞX ΞL TORO · NQ HF INTRA"
+var string currentVersion = "v3.13.9-pmt"
+strategy("MΞX ΞL TORO · NQ HF INTRA · " + currentVersion, shorttitle="TOR-NQ-HF", overlay=true,
      initial_capital=50000,
      default_qty_type=strategy.fixed, default_qty_value=1,
      calc_on_every_tick=false,
-     calc_on_order_fills=true,
-     process_orders_on_close=false,
-     use_bar_magnifier=true,
      max_bars_back=500,
      max_lines_count=500, max_boxes_count=500, max_labels_count=500,
      // v3.13.8: `scale=scale.right` is ERUIT. Ik heb er bij v3.13.2 zelf bijgeschreven dat
@@ -732,7 +715,7 @@ strategy("MΞX EL TESORO · MGC CON EOD · " + currentVersion, shorttitle="TES-M
      // hier zien, dus hij gaat eruit in plaats van dat we erover blijven gissen (inbox 52).
      margin_long=0, margin_short=0,
      slippage=1,
-     commission_type=strategy.commission.cash_per_contract, commission_value=0.52)
+     commission_type=strategy.commission.cash_per_contract, commission_value=1.55)
 
 import TradingView/ta/8
 
@@ -740,32 +723,26 @@ import TradingView/ta/8
 var string GROUP_UNIT  = "4 · TRADE — Position sizing"
 var string GROUP_ENTRY = "5 · TRADE — Entry & stop"
 var string GROUP_RISK  = "6 · TRADE — Management"
-var string GROUP_RG    = "8 · ACCOUNT — Guard: daily risk-gate"
+var string GROUP_DAY   = "L4x · retired"
 var string GROUP_PHASE = "8 · ACCOUNT — Guard"
+var string GROUP_RG    = "8 · ACCOUNT — Guard: daily risk-gate"
 var string GROUP_BIAS  = "9 · SIGNAL — Filters"
 var string GROUP_SIG   = "9 · SIGNAL — Filters"
 var string GROUP_CVD   = "9 · SIGNAL — Filters"
 var string GROUP_FVG   = "9 · SIGNAL — Filters"
 var string GROUP_TIME  = "3 · TIME GATE"
+var string GROUP_MREG  = "3 · TIME GATE"
 var string GROUP_TZ    = "1 · TIME — Validity window"
 var string GROUP_BND   = "2 · TIME — Trading boundary"
 var string GROUP_VIS   = "12 · VISUALS — Indicators"
 var string GROUP_DASH  = "11 · VISUALS — Strategy"
 var string GROUP_EXEC  = "10 · SIGNAL — Alerts"
 var string GROUP_ALRT  = GROUP_EXEC
-var string GROUP_MREG  = "3 · TIME GATE"
-
-// === MEX STABILITY PRESET (additive; all legacy/live layers remain intact) =====
-// stability-preset verwijderd 25-08. Hij stond op Manual, dus deze drie waarden vielen al
-// door naar de gewone inputs -- de gecompileerde beslissing is identiek.
-
-// Regime-factory identity for THIS script (strategy · account-type · phase). The "Auto" preset resolves to this.
 
 // === TIMEZONE / DAY ==========================================================
 var string GROUP_ACCT = "0 · ACCOUNT — Identity"
 
 // === v6.8: retired features — hard-disabled (inputs removed; engine paths inert) =========
-bool   useRelVolFilter= false
 bool   useOrBreakout  = false
 bool   orOneSetup     = true
 int    orStartMin     = 570
@@ -832,9 +809,9 @@ prevCalDayId := f_calDayId()
 // RTH rolt op de cash-open (09:30), ETH op de futures-sessie. Dit bepaalt WAAR de dag
 // omslaat -- waar de sessie-P&L, de dagteller en de halt resetten -- niet welke bars je
 // mag handelen. Entry-filtering op RTH/ETH is bewust een aparte vraag.
-int  _dayMod  = f_minuteOfDay()
-bool _rthRoll = _dayMod >= 570 and nz(_dayMod[1], _dayMod) < 570
-bool isNewTradingDay = barstate.isfirst or (dayBoundaryMode == "Regular hours (RTH)" ? _rthRoll : dayBoundaryMode == "Calendar day (timezone)" ? newCalDay : timeframe.change("1D"))
+int  _bndMod  = f_minuteOfDay()
+bool _bndRthRoll = _bndMod >= 570 and nz(_bndMod[1], _bndMod) < 570
+bool isNewTradingDay = barstate.isfirst or (dayBoundaryMode == "Regular hours (RTH)" ? _bndRthRoll : dayBoundaryMode == "Calendar day (timezone)" ? newCalDay : timeframe.change("1D"))
 
 // === TIME GATE (alleen Manual; in-sample modes verwijderd) ===================
 tradeSunday    = input.bool(false, "Sun", inline="wd", group=GROUP_TIME, display=display.none)
@@ -846,9 +823,8 @@ tradeFriday    = input.bool(true,  "Fri", inline="wd", group=GROUP_TIME, display
 tradeSaturday  = input.bool(false, "Sat (crypto)", inline="wd", group=GROUP_TIME, tooltip="Weekday toggles for the time gate. The Monday 00:00-02:00 filter below is separate and day-specific.", display=display.none)
 timeHour00 = input.bool(true, "00", inline="h0", group=GROUP_TIME), timeHour01 = input.bool(true, "01", inline="h0", group=GROUP_TIME), timeHour02 = input.bool(true, "02", inline="h0", group=GROUP_TIME), timeHour03 = input.bool(true, "03", inline="h0", group=GROUP_TIME), timeHour04 = input.bool(true, "04", inline="h0", group=GROUP_TIME), timeHour05 = input.bool(true, "05", inline="h0", group=GROUP_TIME, tooltip="00.", display=display.none)
 timeHour06 = input.bool(true, "06", inline="h1", group=GROUP_TIME), timeHour07 = input.bool(true, "07", inline="h1", group=GROUP_TIME), timeHour08 = input.bool(true, "08", inline="h1", group=GROUP_TIME), timeHour09 = input.bool(true, "09", inline="h1", group=GROUP_TIME), timeHour10 = input.bool(true, "10", inline="h1", group=GROUP_TIME), timeHour11 = input.bool(true, "11", inline="h1", group=GROUP_TIME, tooltip="06.", display=display.none)
-timeHour12 = input.bool(true, "12", inline="h2", group=GROUP_TIME), timeHour13 = input.bool(true, "13", inline="h2", group=GROUP_TIME), timeHour14 = input.bool(true, "14", inline="h2", group=GROUP_TIME), timeHour15 = input.bool(true, "15", inline="h2", group=GROUP_TIME), timeHour16 = input.bool(true, "16", inline="h2", group=GROUP_TIME), timeHour17 = input.bool(false, "17", inline="h2", group=GROUP_TIME, tooltip="12.", display=display.none)
+timeHour12 = input.bool(true, "12", inline="h2", group=GROUP_TIME), timeHour13 = input.bool(true, "13", inline="h2", group=GROUP_TIME), timeHour14 = input.bool(true, "14", inline="h2", group=GROUP_TIME), timeHour15 = input.bool(true, "15", inline="h2", group=GROUP_TIME), timeHour16 = input.bool(false, "16", inline="h2", group=GROUP_TIME), timeHour17 = input.bool(false, "17", inline="h2", group=GROUP_TIME, tooltip="12.", display=display.none)
 timeHour18 = input.bool(true, "18", inline="h3", group=GROUP_TIME), timeHour19 = input.bool(true, "19", inline="h3", group=GROUP_TIME), timeHour20 = input.bool(true, "20", inline="h3", group=GROUP_TIME), timeHour21 = input.bool(true, "21", inline="h3", group=GROUP_TIME), timeHour22 = input.bool(true, "22", inline="h3", group=GROUP_TIME), timeHour23 = input.bool(true, "23", inline="h3", group=GROUP_TIME, tooltip="18.", display=display.none)
-// Revalidated all-24h Stability Core defaults: LONG 09/10/11/20/21/23 · SHORT 10/11/21. All 24 switches remain user-editable.
 // === MARKET REGIME GATE ======================================================
 // Research-defined structural sessions; no individual hour/day cherry-picking.
 marketRegimeMode = input.string("All sessions", "Market regime", options=["All sessions","Liquidity Core","Custom"], group=GROUP_MREG,
@@ -870,7 +846,7 @@ customPowerHour  = input.bool(false, "Power hour 15:00-16:00",    inline="mr5", 
 // Force flat en de sessie-roll vallen samen op de CME-grens en hebben altijd dezelfde
 // waarde gehad. Alleen de schakelaar is nog een keuze; de tijden zijn vast.
 useAutoFlat = input.bool(true, "Force flat 16:55 – 18:00", group=GROUP_TIME,
-     tooltip="No new entries inside the window, and open positions are flattened. This is the CME session break; the times are fixed.")
+     tooltip="No new entries inside the window, and open positions are flattened. This is the CME session break; the times are fixed and coincide with the session roll.", display=display.none)
 int flatHour     = 16
 int flatMinute   = 55
 int resumeHour   = 18
@@ -881,11 +857,10 @@ unitMode  = input.string("Ticks", "Distance Unit", options=["Ticks","Points","%"
 atrLen    = input.int(14, "ATR Length (ATR unit)", minval=1, group=GROUP_UNIT, tooltip="ATR length, only used when Distance Unit is set to ATR.", display=display.none)
 sizingMode = input.string("Fixed contracts", "Sizing Mode", options=["Fixed contracts","Fixed $ risk","% equity risk"], group=GROUP_UNIT,
      tooltip="With the swing stop the stop distance varies per trade; $-risk or %-risk sizing keeps risk per trade constant and is recommended in that case.", display=display.none)
-contractSize       = input.float(1, "Fixed Qty", minval=0, group=GROUP_UNIT, tooltip="Fixed number of contracts per trade. The MAE guard may scale this down per trade on a PA.")
+contractSize       = input.float(7, "Fixed Qty", minval=0, group=GROUP_UNIT, tooltip="Fixed number of contracts per trade. The MAE guard may scale this down per trade on a PA.")
 riskValue          = input.float(250, "Risk per Trade ($ of %)", minval=0, group=GROUP_UNIT, tooltip="Risk per trade when using $-risk or %-risk sizing instead of fixed contracts.", display=display.none)
 allowFractionalQty = input.bool(false, "Allow Fractional Qty (crypto)", group=GROUP_UNIT, tooltip="Allow fractional position sizes (crypto only — futures require whole contracts).", display=display.none)
 maxQty             = input.float(100, "Max Qty Cap", minval=0, group=GROUP_UNIT, tooltip="Hard cap on position size regardless of the sizing mode.", display=display.none)
-float contractSizeEff = contractSize
 
 atrVal = ta.atr(atrLen)
 f_distPrice(_u) =>
@@ -898,36 +873,38 @@ f_distPrice(_u) =>
 // === ENTRY & STOP ENGINE =====================================================
 entryMode = input.string("Limit @ 50% FVG", "Entry Mode", options=["Limit @ 50% FVG","Market (legacy)"], group=GROUP_ENTRY,
      tooltip="Limit: resting order at the gap retrace level; better price, no entry slippage, ~78% of signals still get filled.")
-expiryBars = input.int(12, "Limit Order Expiry (bars)", minval=1, group=GROUP_ENTRY,
+expiryBars = input.int(9, "Limit Order Expiry (bars)", minval=1, group=GROUP_ENTRY,
      tooltip="Bars a resting limit order stays valid before it is cancelled.")
 stopMode  = input.string("Fixed (legacy)", "Stop Mode", options=["Swing structure","Fixed (legacy)"], group=GROUP_ENTRY, tooltip="Swing structure: stop beyond the last confirmed pivot AND the gap edge, plus buffer. Fixed: static distance.", display=display.none)
 int   pivotK = 3         // alleen in Swing-stopmodus; nooit aangeraakt, dus vast
 float swingBufSize = 2.0 // idem
-maxStopSize  = input.float(100, "Max Stop Distance (units) — else no trade", minval=1, group=GROUP_ENTRY, tooltip="Signals with a wider stop than this are skipped entirely.", display=display.none)
-slSizeLegacy = input.float(100, "Fixed Stop (units, legacy mode)", minval=0.01, group=GROUP_ENTRY, tooltip="Static stop distance, only used in Fixed stop mode.", display=display.none)
-float maxStopSizeEff = maxStopSize
-float slSizeLegacyEff = slSizeLegacy
+maxStopSize  = input.float(90, "Max Stop Distance (units) — else no trade", minval=1, group=GROUP_ENTRY, tooltip="Signals with a wider stop than this are skipped entirely.", display=display.none)
+slSizeLegacy = input.float(90, "Fixed Stop (units, legacy mode)", minval=0.01, group=GROUP_ENTRY, tooltip="Static stop distance, only used in Fixed stop mode.", display=display.none)
 
 // === TRADE MANAGEMENT ========================================================
 tpMode  = input.string("Fixed (units)", "Take-Profit Mode", options=["R-multiple","Swing structure","Fixed (units)"], group=GROUP_RISK,
      tooltip="Swing structure: target = last confirmed opposite pivot. R-multiple: target = R x stop distance. Fixed: static distance in units.", display=display.none)
-rMultIn = input.float(2.25, "R-Multiple (R-multiple mode)", minval=0.1, step=0.5, group=GROUP_RISK,
+rMultIn = input.float(2.5, "R-Multiple (R-multiple mode)", minval=0.1, step=0.5, group=GROUP_RISK,
      tooltip="Target as a multiple of the stop distance (R-multiple mode).")
-tpSize  = input.float(85, "Take Profit (units, Fixed mode)", minval=0.01, group=GROUP_RISK, tooltip="Static target distance (Fixed TP mode only).", display=display.none)
+tpSize  = input.float(90, "Take Profit (units, Fixed mode)", minval=0.01, group=GROUP_RISK, tooltip="Static target distance (Fixed TP mode only).", display=display.none)
 useBreakEven    = input.bool(false, "Enable Break-even", group=GROUP_RISK,
      tooltip="Default ON (v3.6). Optional with Swing TP (expectancy-neutral, lower DD); with R-multiple it is part of the exit engine. Live: server-side via broker bracket.", display=display.none)
-beTriggerSize   = input.float(15, "BE Trigger MFE (units)", minval=0.01, group=GROUP_RISK, tooltip="MFE required before the stop moves to break-even.", display=display.none)
-beOffsetSize    = input.float(12,  "BE Offset (units)", minval=0, group=GROUP_RISK, tooltip="Offset above/below entry for the break-even stop.", display=display.none)
+beTriggerSize   = input.float(20, "BE Trigger MFE (units)", minval=0.01, group=GROUP_RISK, tooltip="MFE required before the stop moves to break-even.", display=display.none)
+beOffsetSize    = input.float(8,  "BE Offset (units)", minval=0, group=GROUP_RISK, tooltip="Offset above/below entry for the break-even stop.", display=display.none)
 useTrail        = input.bool(false, "Enable Trailing", group=GROUP_RISK,
      tooltip="Default ON (v3.6): ESSENTIAL in R-multiple mode ($11.70 vs $6.80/trade; maxDD $4.2k vs $15.1k without). Optional with Swing TP but reduces DD.", display=display.none)
-trailStartSize  = input.float(36, "Trail Activation MFE (units)", minval=0.01, group=GROUP_RISK, tooltip="MFE required before the trailing stop activates.", display=display.none)
-trailBufferSize = input.float(16, "Trail Buffer (units)", minval=0.01, group=GROUP_RISK, tooltip="Distance the trail keeps from the running extreme.", display=display.none)
+trailStartSize  = input.float(48, "Trail Activation MFE (units)", minval=0.01, group=GROUP_RISK, tooltip="MFE required before the trailing stop activates.", display=display.none)
+trailBufferSize = input.float(24, "Trail Buffer (units)", minval=0.01, group=GROUP_RISK, tooltip="Distance the trail keeps from the running extreme.", display=display.none)
 // === v6.4.4M: HERSTEL-TRAIL (alleen trade #2 na een verlies in dezelfde eval-poging) ===
 useFillCheck    = input.bool(true, "FVG fill check (gap invalid once mid is touched)", group=GROUP_RISK,
      tooltip="Removes an FVG from the confirmation memory once price touches its mid (partially filled = invalid).")
-useRecovTrail   = false
-recovTrailStart = 40.0
-recovTrailBuf   = 16.0
+useRecovTrail   = input.bool(false, "Recovery trail on trade #2 after a loss (Eval)", group=GROUP_RISK,
+     tooltip="Eval only: on the second trade of an attempt after a first-trade loss, trail partial profit instead of running to the full target.")
+recovTrailStart = input.float(40, "Recovery trail activation (units)", minval=1, inline="rt", group=GROUP_RISK,
+     tooltip="Peak (units) at which the recovery trail arms.", display=display.none)
+recovTrailBuf   = input.float(16, "Recovery trail buffer (units)", minval=1, inline="rt", group=GROUP_RISK,
+     tooltip="Distance the recovery trail keeps from the peak.", display=display.none)
+
 string tpModeEff   = tpMode
 float  tpSizeEff   = tpSize
 bool   useBEeff    = useBreakEven
@@ -953,18 +930,19 @@ onlyFirstTrade       = false
 
 // === INTRADAY DAY-EXIT (v6.4.4i — sim-gevalideerde dagwinst-behoud) ==========
 var string GROUP_DEX = "7 · ACCOUNT — Management"
-dayExitMode = input.string("Trail + cap", "Day-profit exit mode", options=["Off","Day-trail (keep peak)","Day-cap (hard target)","Trail + cap"], group=GROUP_DEX,
-     tooltip="Off = no day-profit exit. Day-trail closes the day on a pullback from the intraday day-PnL peak. Day-cap closes the day at the hard target. Trail + cap: both.")
-dayTrailModel = input.string("Activation + giveback", "Day-trail model", options=["Legacy: activation = giveback","Activation + giveback"], group=GROUP_DEX,
-     tooltip="Legacy reproduces the old rule: the same USD value both arms the trail and is the allowed pullback. Activation + giveback separates those two concepts, e.g. arm after +$200 and allow only $100 giveback.")
-dayTrailUSD = input.float(200, "Legacy day-trail value ($)", minval=10, step=10, group=GROUP_DEX,
-     tooltip="Used only by Legacy model: arms once peak exceeds this value and closes after the same amount of giveback.")
-dayTrailActivationUSD = input.float(150, "Day-trail activation ($ per contract)", minval=0, step=10, group=GROUP_DEX,
-     tooltip="Activation + giveback model: intraday running-PnL peak required before the daily profit trail is armed.")
-dayTrailGivebackUSD = input.float(50, "Day-trail giveback ($ per contract)", minval=10, step=10, group=GROUP_DEX,
-     tooltip="Activation + giveback model: maximum allowed pullback from the intraday running-PnL peak after activation.")
-dayCapUSD   = input.float(300, "Day-cap hard target ($ per contract)", minval=50, step=25, group=GROUP_DEX,
-     tooltip="Hard day-profit target that closes the day (cap modes).")
+dayExitMode = input.string("Off", "Day-profit exit mode", options=["Off","Day-trail (keep peak)","Day-cap (hard target)","Trail + cap"], group=GROUP_DEX,
+     tooltip="Off = no day-profit exit; this is the frozen EL TORO setting. Day-trail closes the day on a pullback from the intraday peak, Day-cap on a hard target, Trail + cap arms both. The MEX preset overrides the cap when it carries one.", display=display.none)
+dayTrailUSD = input.float(150.0, "Day-trail give-back ($)", minval=10, step=10, group=GROUP_DEX,
+     tooltip="Legacy model: the trail arms once the day peak exceeds this value and closes the day after giving the same amount back. Only active when the mode above uses the trail.", display=display.none)
+// v3.12.0 §2B: de negen PA-scripts zijn hier op day-guards PER CONTRACT gezet
+// (`dailyScaleMode = "Per contract"`, defaults 150/50/300). Dit script heeft die constante
+// niet en blijft op TOTALEN, en dat is bewust: het draagt de legacy day-trail (één
+// `dayTrailUSD` die zowel activeert als de teruggave is), het heeft de
+// activation/giveback-inputs niet, en het is een evaluatiescript waar de instructie van
+// 03-11 niet over gaat. Omzetten zou hier ongevraagd de dagstops van een eval op qty 5-7
+// vermenigvuldigen. Zodra de fase-scripts van A-86 er zijn hoort deze vraag daarbij.
+dayCapUSD   = input.float(300.0, "Day-cap hard target ($)", minval=50, step=25, group=GROUP_DEX,
+     tooltip="Day profit at which the day is closed. Only active when the mode above uses the cap.", display=display.none)
 // === D-154 — vier dagstops, ALLE VIER DEFAULT UIT ============================
 // Geleverd door Analyses & Data (A-89/A-92/A-94/A-95). De slechte dagen zijn niet veel
 // kleine verliezen maar ÉÉN reeks: dag-P&L naar de langste verliesreeks van die dag
@@ -977,44 +955,19 @@ dayCapUSD   = input.float(300, "Day-cap hard target ($ per contract)", minval=50
 // NIET. Deze stops knippen variantie, en dat is wat een account met een trailing
 // drawdown nodig heeft -- bij gelijke payout-kans halveert de breach-kans.
 // ⚠️ Alle vier staan UIT. Zolang niemand ze aanzet is het gedrag ongewijzigd.
-maxLossStreak        = input.int(5, "Max verliezen op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
+maxLossStreak        = input.int(0, "Max verliezen op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
      tooltip="Na de k-de verliezende GESLOTEN trade op rij gaat de dag dicht: geen nieuwe entries, een lopende limietorder wordt geannuleerd. Een winnaar zet de teller op 0. 5 is de gemeten waarde met de beste verhouding (gelijke payout-kans, breach-kans gehalveerd). 0 = uit.")
 maxWinStreak         = input.int(0, "Max winsten op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
      tooltip="Zelfde mechanisme, maar op winsten. ⚠️ Gemeten is dit DODELIJK voor een vers account (payout-kans 1,1%) en het beste wat er is voor een GELOCKT account met weinig ruimte (69% payout, 0% breach). Daarom een losse knop: de juiste waarde verschilt per accountfase. 0 = uit.")
 lossAfterPlusUSD     = input.float(0, "Eerste verlies boven +X sluit de dag ($, 0 = uit)", minval=0, step=25, group=GROUP_DEX,
      tooltip="Sluit een trade verliezend terwijl de gerealiseerde dag-P&L VÓÓR die trade al >= X stond, dan gaat de dag dicht. In dollars TOTAAL, niet per contract, dus deze schaalt mee met je qty. Gemeten gat: staat de dag om 04:00 ET op >= +$100 per contract, dan is de rest van de dag gemiddeld -$84 tot -$97. 0 = uit.")
-dayTrailGiveback2USD = input.float(50, "Giveback-2 ($, 0 = de gewone giveback)", minval=0, step=10, group=GROUP_DEX,
+dayTrailGiveback2USD = input.float(0, "Giveback-2 ($, 0 = de gewone giveback)", minval=0, step=10, group=GROUP_DEX,
      tooltip="Een tweede, meestal strakkere giveback die vanaf een bepaald uur geldt. De ACTIVATIE verandert niet. 0 = gebruik de gewone giveback, dus uit.")
-dayTrail2FromHour    = input.int(4, "Giveback-2 vanaf (uur ET, 0 = uit)", minval=0, maxval=23, group=GROUP_DEX,
+dayTrail2FromHour    = input.int(0, "Giveback-2 vanaf (uur ET, 0 = uit)", minval=0, maxval=23, group=GROUP_DEX,
      tooltip="Vanaf dit uur in de handelsdag geldt giveback-2. Gemeten variant: 50 vanaf 04:00 ET. Het uur wordt gemeten BINNEN de handelsdag die om 18:00 ET begint, niet op de kalenderklok. 0 = uit.")
-// === v3.12.0 §2B — de day-exit-guards zijn PER CONTRACT ======================
-// Ferry zette ze tot nu toe met de hand per chart op een totaal: 018 op qty 4 stond op
-// 600/300/1.200, wat 150/75/300 per contract is -- de giveback zat er dus zelf naast. Het
-// script vermenigvuldigt nu met de effectieve qty, zodat één set waarden op elke chart
-// hetzelfde betekent: qty 1 -> 150/50/300 en qty 3 -> 450/150/900, zonder dat er iets met
-// de hand bij hoeft.
-// 🔴 EEN CHART MET OPGESLAGEN TOTALEN WORDT HIERDOOR TE RUIM. TradingView bewaart ingevulde
-// inputwaarden, dus een chart die nog 600/300/1.200 draagt rekent op qty 4 straks
-// 2.400/1.200/4.800 en dan vuurt de day-trail praktisch nooit. Dat is hetzelfde
-// bewaarmechanisme als bij D-139, en daarom staat er onderaan dit script een waarschuwing
-// op de chart zodra een waarde te groot is om een bedrag PER CONTRACT te kunnen zijn. Zet ze
-// één keer per chart terug op de defaults; de CONFIG-regel (`dayTrailAct=`, `dayTrailGive=`,
-// `dayScale=`) laat zien wat er werkelijk geldt.
-string dailyScaleMode = "Per contract"
-float dailyScaleMult = dailyScaleMode == "Per contract" ? math.max(contractSizeEff, 1.0) : 1.0
-float dayTrailUSDEff = dayTrailUSD * dailyScaleMult
-float dayTrailActivationUSDEff = dayTrailActivationUSD * dailyScaleMult
-float dayTrailGivebackUSDEff = dayTrailGivebackUSD * dailyScaleMult
-float dayCapUSDEff   = dayCapUSD * dailyScaleMult
-
-
-// === ACCOUNT PHASE (Apex) ====================================================
 ddModel       = input.string("Intraday", "Drawdown Model", options=["EOD","Intraday"], group=GROUP_PHASE,
      tooltip="EOD (Apex 4.0 default): trailing ratchets on the daily closing balance only; open profit peaks do not count. Intraday (legacy): ratchets in real time with the live peak.", display=display.none)
-payoutBuffer  = input.float(500, "Extra buffer above safety net ($)", step=100, group=GROUP_PHASE,
-     tooltip="Payout-ready only when realized >= safety net + this buffer + min. payout. VALIDATION (PA-phase sweep $500-12,000, 300+ fresh PAs, horizon 500 sessions): death rate is FLAT across the whole range (27-31%) because PA mortality sits pre-lock, before any buffer exists; a bigger buffer only traps money in accounts that later die — payout/PA falls monotonically from $721 (buffer $500) to $416 ($12,000). Optimum: $500-1,000. Withdraw early and often; banked money is the only money that is truly yours.", display=display.none)
-
-// === v6.4.4: WAIT-FOR-CAP PAYOUT-DISCIPLINE ================================
+payoutBuffer  = 500.0
 var string GROUP_WFC = "8 · ACCOUNT — Guard"
 // D-124 (06-10): dit was `bool useWaitForCap = true` (negen scripts) resp. `= false` (de
 // vier TORO's) -- een harde constante die stuurt of een funded account nog handelt, zonder
@@ -1025,22 +978,20 @@ var string GROUP_WFC = "8 · ACCOUNT — Guard"
 // noodknop, geen instelling om aan te draaien.
 useWaitForCap = input.bool(true, "Wait for the full ladder step before payout", group=GROUP_WFC,
      tooltip="AAN (en dat hoort zo): de payout wordt pas aangevraagd op de volle laddertrede, en entries stoppen zodra die trede bereikt is EN de payout ook werkelijk aanvraagbaar is (D-125). UIT: er wordt eerder payout-gerechtigd gemeld en de cap-blokkade valt weg -- het account handelt dan door voorbij zijn cap. Alleen uitzetten als je weet waarom.")
-payoutNr      = input.int(1, "Next payout number (1-6)", minval=1, maxval=6, group=GROUP_WFC,
-     tooltip="Which payout you are building toward (1-6). Sets the ladder cap. Increase after each approved payout.")
-accountPhase  = input.string("Funded", "Account phase", options=["Developer","Eval","Funded"], group=GROUP_PHASE,
-     tooltip="Research: no account rules (default; backtests unchanged). Eval: goal + trailing. PA: trailing until lock, DLL, consistency/payout monitor — and the MAE guard, group 8.")
-// Breach-markeren in plaats van echt halten hoort bij Developer, niet bij een losse
-// schakelaar: op Funded en Eval moet een breach het account gewoon stilzetten, anders meet
-// je een backtest die verder handelt op kapitaal dat in werkelijkheid weg is.
-bool paBacktestMode = accountPhase == "Developer"
-// Historical bars: lifecycle simulation may reset after breach/payout. Realtime bars: always behave as live PA (breach halts).
-bool paBacktestModeEff = paBacktestMode and not barstate.isrealtime
-acctTrailDD   = input.float(2000, "Trailing Drawdown ($)", step=100, group=GROUP_PHASE, tooltip="Trailing drawdown of your account plan.", display=display.none)
-acctGoal      = 3000.0
-acctDLL       = input.float(1000, "PA Daily Loss Limit ($)", step=50, group=GROUP_PHASE, tooltip="PA daily loss limit; the phase layer halts the day when hit.", display=display.none)
-consistencyPct= input.float(50, "Consistency rule (%)", minval=10, maxval=100, group=GROUP_PHASE, tooltip="Max share of total profit one day may contribute at payout request (Apex: 30-50% depending on plan).", display=display.none)
-minPayout     = input.float(500, "Min. Payout ($)", step=50, group=GROUP_PHASE, tooltip="Minimum payout amount per Apex rules.", display=display.none)
-minQualDayUSD = input.float(250, "Min. profit for qualifying day ($)", step=10, group=GROUP_PHASE, tooltip="Minimum daily profit for a day to count as qualifying toward payout.", display=display.none)
+// 📌 Op dit script stond de constante op `false` en de input staat op `true`. Dat is op de
+// default-chart INERT: `pmtBlock` hangt hier op `evalPassed`, en elke andere plek die
+// `useWaitForCap` leest eist `isPA` -- wat op fase "Eval" onwaar is. Zet iemand deze chart
+// tóch op Funded, dan is `true` de veilige kant. Nagemeten per call-site, niet aangenomen.
+payoutNr      = 1
+paBacktestMode = true
+accountPhase  = input.string("Eval", "Account phase", options=["Developer","Eval","Funded"], group=GROUP_PHASE,
+     tooltip="Research: no account rules (default; backtests unchanged). Eval: goal + trailing. PA: trailing until lock, DLL, consistency/payout monitor — and the MAE guard (group 16).")
+acctTrailDD   = input.float(2000, "Trailing Drawdown ($)", step=100, group=GROUP_PHASE, tooltip="Apex 4.0: $2.000 trailing, vergrendelt op $2.100 (registry data/propfirms.json, besluit Ferry 26-08). Draait dit script op een LEGACY eval, zet hem dan handmatig op 2500.", display=display.none)
+acctGoal      = input.float(3000, "Eval Profit Goal ($)", step=100, group=GROUP_PHASE, tooltip="Eval profit target for the phase tracker (Apex 50k: $3,000).", display=display.none)
+acctDLL       = 1000.0
+consistencyPct= 50.0
+minPayout     = 500.0
+minQualDayUSD = 50.0
 // === D-110 stap 1 — Ferry's EIGEN dagrem, met de formule uit D-109/D-110 =====
 // Besluit Ferry 29-09: de firm-DLL is informatie, geen rem -- een account handelt tot de
 // target of tot MIJN limiet. Die eigen limiet stond tot nu toe als constante `false` (in
@@ -1094,11 +1045,8 @@ acctHwmOffset = input.float(0, "Live sync: current HWM vs start ($)", group=GROU
 //      onbekend = dicht, niet open.
 acctStart = input.time(timestamp("2099-01-01T00:00:00-05:00"), "Account start (balans telt hiervanaf)", group=GROUP_PHASE,
      tooltip="De datum waarop dit ACCOUNT begon -- niet te verwarren met 'Valid from', dat zegt vanaf wanneer het script mag handelen. De accountlaag (balans, buffer, payout-voortgang) telt hiervanaf. Laat hem in de toekomst staan zolang je hem niet weet: dan telt de chart niets EN handelt hij niet, in plaats van een verzonnen jaar te tellen. 'Live sync: current account PnL vs start ($)' blijft de correctie op de echte stand.")
-lastPayoutTime= input.time(timestamp("2024-01-01T00:00:00"), "Last payout (consistency anchor)", group=GROUP_PHASE, tooltip="Consistency and qualifying-day counters measure from this moment. Set to your last payout date; leave at default for a fresh account.", display=display.none)
+lastPayoutTime= timestamp("2024-01-01T00:00:00")
 
-// === 0 · FIRM PRESET — auto-fills account rules from data/propfirms.json ======
-// Futures (trailing-DD) firms only. Forex/static firms run via the Python
-// backtester until the static-DD Pine engine is added. Manual inputs stay as override.
 // === Daily risk-gate (D-45) =================================================
 // Twee ONAFHANKELIJKE drempels per sessie, allebei op GEREALISEERDE P&L:
 //   DLL   - cum realized <= -DLL         -> halt
@@ -1114,8 +1062,11 @@ rgDllBasis  = input.string("Realized + open (cuts the trade)", "DLL basis", opti
      tooltip="Realized + open makes the DLL a loss LIMITER: the position closes mid-trade the moment realized+open reaches it. Realized only makes it a halt TRIGGER: the losing trade runs to its stop first and the day closes after. Same number of halted days, very different cost. The trail works on trade closes in both modes.", display=display.none)
 int rgRollHour = 18   // CME-roll; valt samen met het einde van de force-flat
 
-useFirmPreset = input.bool(true, "Use firm preset (fills account rules below)", group=GROUP_PHASE, tooltip="Pick a prop-firm program; the drawdown model, trailing DD, eval goal, daily-loss and consistency get set for you. Leave OFF to use the manual inputs.")
-firmPreset    = input.string("apex_50k_legacy_pa", "Firm program", options=["apex_250k_legacy_eval", "apex_250k_legacy_pa", "apex_25k_legacy_eval", "apex_50k_eod_eval", "apex_50k_eod_pa", "apex_50k_intraday_eval", "apex_50k_intraday_pa", "apex_50k_legacy_eval", "apex_50k_legacy_pa", "blueguardian_50k_standard_eval", "blueguardian_50k_standard_pa", "daytraders_s2f_25k_instant", "fundednext_50k_direct_pa", "fundednext_50k_rapid_eval", "fundednext_50k_rapid_pa", "mffu_50k_eval", "mffu_50k_pa", "takeprofittrader_50k_eval", "takeprofittrader_50k_pa", "topone_50k_elite_eval", "topone_50k_elite_pa", "topstep_50k_eval", "topstep_50k_xfa", "tradeday_50k_eval", "tradeday_50k_pa", "tradeify_50k_growth_eval", "tradeify_50k_growth_pa", "tradeify_advanced_25k_instant"], group=GROUP_PHASE, tooltip="Auto-generated from the prop-firm registry. Only trailing-DD (futures) firms are listed here.")
+// === 0 · FIRM PRESET — auto-fills account rules from data/propfirms.json ======
+// Futures (trailing-DD) firms only. Forex/static firms run via the Python
+// backtester until the static-DD Pine engine is added. Manual inputs stay as override.
+useFirmPreset = input.bool(false, "Use firm preset (fills account rules below)", group=GROUP_PHASE, tooltip="Pick a prop-firm program; the drawdown model, trailing DD, eval goal, daily-loss and consistency get set for you. Leave OFF to use the manual inputs.")
+firmPreset    = input.string("apex_50k_intraday_eval", "Firm program", options=["apex_250k_legacy_eval", "apex_250k_legacy_pa", "apex_25k_legacy_eval", "apex_50k_eod_eval", "apex_50k_eod_pa", "apex_50k_intraday_eval", "apex_50k_intraday_pa", "apex_50k_legacy_eval", "apex_50k_legacy_pa", "blueguardian_50k_standard_eval", "blueguardian_50k_standard_pa", "daytraders_s2f_25k_instant", "fundednext_50k_direct_pa", "fundednext_50k_rapid_eval", "fundednext_50k_rapid_pa", "mffu_50k_eval", "mffu_50k_pa", "takeprofittrader_50k_eval", "takeprofittrader_50k_pa", "topone_50k_elite_eval", "topone_50k_elite_pa", "topstep_50k_eval", "topstep_50k_xfa", "tradeday_50k_eval", "tradeday_50k_pa", "tradeify_50k_growth_eval", "tradeify_50k_growth_pa", "tradeify_advanced_25k_instant"], group=GROUP_PHASE, tooltip="Auto-generated from the prop-firm registry. Only trailing-DD (futures) firms are listed here.")
 f_firmRules(string _p) =>
     string _dd = "Intraday"
     float _ml = 2500.0
@@ -1654,10 +1605,28 @@ float fdQualUSD  = useFirmPreset and _fdQ > 0 ? _fdQ : 50.0
 // ============================================================================
 // === MEX POLICY LAYER — Fleet Config Matrix v1.1 (autogen, niet handmatig wijzigen)
 // ============================================================================
-// MEX Policy-laag (Fleet Matrix) verwijderd 25-08. Hij stond op "Manual", dus polOn was
-// onwaar en elke tak hieronder viel al naar de handmatige inputs. Het firm program onder
-// ACCOUNT - Guard doet nu wat deze laag deed.
-string phaseEff = accountPhase
+string polPreset = input.string("Manual (inputs hieronder)", "MEX preset (Fleet Matrix v1.1)", options=["Research · sim-only (nooit op PA)", "Manual (inputs hieronder)"], group="0· MEX POLICY", tooltip="Matrix §2-4. Preset pint qty, max stop, harde dagcap en account phase. Kies Manual alleen voor Research/backtests.")
+f_pol(string _p) =>
+    string _fam     = "ANY"
+    float  _qty     = 0.0
+    float  _maxStop = 0.0
+    float  _capUSD  = na
+    string _phase   = ""
+    bool   _live    = false
+    if _p == "Research · sim-only (nooit op PA)"
+        _fam     := "NQ"
+        _qty     := 2.0
+        _maxStop := 250.0
+        _capUSD  := na
+        _phase   := "Developer"
+        _live    := true
+    [_fam, _qty, _maxStop, _capUSD, _phase, _live]
+
+[polFam, polQty, polMaxStopT, polCapUSD, polPhase, polLive] = f_pol(polPreset)
+bool polOn = polPreset != "Manual (inputs hieronder)"
+string polRoot = syminfo.root != "" ? syminfo.root : str.replace(str.replace(syminfo.ticker, "1!", ""), "2!", "")
+bool polInstrOK = not polOn or (polFam == "GC" and (polRoot == "GC" or polRoot == "MGC")) or (polFam == "ES" and (polRoot == "ES" or polRoot == "MES")) or (polFam == "NQ" and (polRoot == "NQ" or polRoot == "MNQ")) or polFam == "ANY"
+string phaseEff = polOn ? polPhase : accountPhase
 bool isEval = phaseEff == "Eval"
 guardMult     = 1.25
 var bool   pmtBlock = false
@@ -1737,10 +1706,33 @@ useSweepFilter = false
 sweepLookback  = 20
 useVwapVeto   = input.bool(true, "VWAP side veto (long above / short below only)", group=GROUP_BIAS,
      tooltip="Enige richtingsfilter die in beide datahelften consistent was: tegen-VWAP-trades waren structureel negatief.")
+useBiasFilter = false
+htf_tf        = "30"
+htfBosLen     = 7
+ltfBosLen     = 5
+allowScalp    = true
+vwapDistMin   = 0.05
 
-// === 9 · SIGNAL — Filters ====================================================
-// Elke regel is een filter: schakelaar plus zijn parameters op één rij. Allemaal default
-// UIT of neutraal, dus in deze stand is het gedrag identiek aan voor deze toevoeging.
+// === DELTA FILTER (vereenvoudigd) ===========================================
+useCVDFilter  = input.bool(true, "Use Delta Filter", group=GROUP_CVD,
+     tooltip="Requires volume data. Per-bar semantics (fixed). Mainly does selection work; the VWAP effect only existed within the delta-filtered subset. SPOT FX (EURUSD, USDJPY, ...): there is no real volume, so this AUTOMATICALLY falls back to TICK-VOLUME delta (a weaker proxy). Backtests show the 4-bar Streak adds little even on futures — on FX consider turning the Streak OFF (below), or this whole filter OFF and leaning on FVG + VWAP + time.")
+string cvdLowerTf = "1"
+string deltaBorrowSym = ""
+useCvdStreak  = input.bool(true, "Streak", inline="cv", group=GROUP_CVD, display=display.none)
+cvdTrendCount = input.int(3, "Count", minval=1, inline="cv", group=GROUP_CVD, tooltip="Consecutive same-direction delta bars required.")
+
+// === FVG =====================================================================
+useGapFilter = input.bool(true, "Use FVG Size Range Filter", group=GROUP_FVG,
+     tooltip="Size does not predict the outcome, but the range controls trade frequency and thus cost pressure. 9-13 is the", display=display.none)
+gapMinSize   = input.float(4,  "Min FVG Size (units)", minval=0.01, group=GROUP_FVG, tooltip="Minimum FVG size. Do not widen — smaller gaps are noise.")
+gapMaxSize   = input.float(12, "Max FVG Size (units)", minval=0.01, group=GROUP_FVG, tooltip="Maximum FVG size.")
+confirmBarsIn = input.int(2, "Confirmation window (bars)", minval=0, maxval=20, group=GROUP_FVG,
+     tooltip="v6.1 FVG confirmation memory. 0 = OFF = exact v6.0 behaviour. With X>0, a size-passing FVG whose confirmation (delta filter, VWAP veto, bias, sweep, time gate) is not present on the gap bar itself stays valid for X bars; the signal fires on the first bar inside the window where all strategy rules pass and the account is flat. One signal per gap, newest gap first; entry limit and stop reference the stored gap. HONEST VALIDATION NOTE: walk-forward funnel simulation (Sep 2018–Jun 2026, 878 paired starts, B exit configuration only): payout/funnel $171 (0) -> $305 (3) -> $355 (5), monotone in X; paired bootstrap at X=3: +$134/funnel, z=1.86 — positive but NOT 95%-significant. Effect is throughput/tempo (+66% trades, near-equal pass rate), not signal quality. Do NOT combine with break-even exits (weaker there, and BE variants stay below B). Fleet recommendation: core stream 0, tempo stream 3, explorer stream 5.")
+
+
+
+int confirmBars = confirmBarsIn
+// === 9 · SIGNAL — Filters (nieuw, allemaal default UIT) =====================
 // BBWP = volatiliteitspercentiel (Bollinger; percentiel-variant van The_Caretaker).
 useBbwpFilter = input.bool(false, "BBWP", inline="sf_bbwp", group=GROUP_SIG, tooltip="Volatility percentile: what share of the lookback had a NARROWER band than now. Raise min to skip dead volatility, lower max to skip exhaustion.")
 bbwpMin       = input.float(0,   "min", minval=0, maxval=100, step=1, inline="sf_bbwp", group=GROUP_SIG)
@@ -1768,48 +1760,7 @@ dpMid         = input.float(50, "mid %", minval=1, maxval=99, step=1, inline="sf
 
 allowLongs    = input.bool(true, "Longs",  inline="sf_dir", group=GROUP_SIG)
 allowShorts   = input.bool(true, "Shorts", inline="sf_dir", group=GROUP_SIG, tooltip="Master direction switches. Off = that side never enters.")
-useBiasFilter = false
-htf_tf        = "30"
-htfBosLen     = 7
-ltfBosLen     = 5
-allowScalp    = true
-vwapDistMin   = 0.05
 
-// === DELTA FILTER (vereenvoudigd) ===========================================
-useCVDFilter  = input.bool(false, "Use Delta Filter", group=GROUP_CVD,
-     tooltip="Default uses the deterministic OHLCV research proxy for Python/.NET/Pine parity. TradingView volume delta remains available as an optional experimental engine.")
-cvdEngine     = input.string("TradingView volume delta", "Delta engine",
-     options=["Research OHLCV proxy","TradingView volume delta"], group=GROUP_CVD,
-     tooltip="This engine is on TradingView volume delta because that is what this script has always run — switching it changes the signals. The research baseline (Python/.NET) is the OHLCV proxy, so Pine-parity only holds on the proxy setting. Flipping this is a research round, not a tweak.")
-string cvdLowerTf = "1"
-string deltaBorrowSym = ""
-useCvdStreak  = input.bool(true, "Streak", inline="cv", group=GROUP_CVD, display=display.none)
-cvdTrendCount = input.int(6, "Count", minval=1, inline="cv", group=GROUP_CVD, tooltip="Consecutive same-direction delta bars required.")
-bool useCVDFilterEff = useCVDFilter
-int cvdTrendCountEff = cvdTrendCount
-
-// === FVG =====================================================================
-useGapFilter = input.bool(true, "Use FVG Size Range Filter", group=GROUP_FVG,
-     tooltip="Size does not predict the outcome, but the range controls trade frequency and thus cost pressure. 9-13 is the", display=display.none)
-gapMinSize   = input.float(8,  "Min FVG Size (units)", minval=0.01, group=GROUP_FVG, tooltip="Minimum FVG size. Do not widen — smaller gaps are noise.")
-gapMaxSize   = input.float(23, "Max FVG Size (units)", minval=0.01, group=GROUP_FVG, tooltip="Maximum FVG size.")
-float gapMinSizeEff = gapMinSize
-float gapMaxSizeEff = gapMaxSize
-confirmBarsIn = input.int(4, "Confirmation window (bars)", minval=0, maxval=20, group=GROUP_FVG,
-     tooltip="v6.1 FVG confirmation memory. 0 = OFF = exact v6.0 behaviour. With X>0, a size-passing FVG whose confirmation (delta filter, VWAP veto, bias, sweep, time gate) is not present on the gap bar itself stays valid for X bars; the signal fires on the first bar inside the window where all strategy rules pass and the account is flat. One signal per gap, newest gap first; entry limit and stop reference the stored gap. HONEST VALIDATION NOTE: walk-forward funnel simulation (Sep 2018–Jun 2026, 878 paired starts, B exit configuration only): payout/funnel $171 (0) -> $305 (3) -> $355 (5), monotone in X; paired bootstrap at X=3: +$134/funnel, z=1.86 — positive but NOT 95%-significant. Effect is throughput/tempo (+66% trades, near-equal pass rate), not signal quality. Do NOT combine with break-even exits (weaker there, and BE variants stay below B). Fleet recommendation: core stream 0, tempo stream 3, explorer stream 5.")
-
-
-
-int confirmBars = confirmBarsIn
-// === ROLL / OPEX / NEWS FACTORY (event-regime filters) ======================
-// Validated on 3y OOS: for the mean-reversion engine the losses concentrate in the
-// quarterly roll/triple-witching window (esp. quiet, no-news days), while macro news
-// (NFP tailwind, FOMC on ES/GC) sits on the profit side. This block lets you AVOID the
-// loss-regimes per strategy / account-type / phase. Preset "Auto" = the validated default
-// for THIS script; pick another to borrow its config, or "Off / Custom" to drive the
-// toggles yourself. Survival over winning — don't fight the bull in the witching-week chaos.
-// Roll/OpEx/news-factory verwijderd 25-08 (besluit Ferry). De master stond op false, dus
-// evtBlock was altijd onwaar en de poort altijd open.
 // === EXECUTION / ROUTING =====================================================
 // v6.8.13 — independent per-destination toggles; ALL config lives in these inputs
 // (single-select "Alert destination" dropdown removed). Enable any combination.
@@ -1823,14 +1774,10 @@ routeRithmic       = input.bool(false, "→ PMT Rithmic", group=GROUP_EXEC, tool
 routePineConnector = input.bool(false, "→ PineConnector (MT4/5)", group=GROUP_EXEC, tooltip="MT4/5 comma command (forex/CFD, e.g. FTMO on EURUSD). Needs license + symbol + risk below.")
 routeDiscord       = input.bool(false, "→ Discord", group=GROUP_EXEC, tooltip="Discord embeds (fills/exits/halts/derisk/eval/payout).")
 routeJournal       = input.bool(false, "→ Journal (CSV)", group=GROUP_EXEC, tooltip="CSV journal rows for the Notion pipeline.")
-usePMT       = routePMT
-pmtToken     = input.string("", "PMT Token", group=GROUP_EXEC, tooltip="PickMyTrade API token (Tradovate route).", display=display.none)
-useDiscord   = routeDiscord
-useRithmic   = routeRithmic
-usePineConnector = routePineConnector
-pcLicense    = input.string("", "PineConnector license ID", group=GROUP_EXEC, tooltip="Your PineConnector license ID — the number your MT4/5 EA listens on. Used only when Alert destination = PineConnector.", display=display.none)
+pmtToken     = input.string("", "PMT Token", group=GROUP_EXEC, tooltip="PickMyTrade API token (Tradovate / Rithmic route). Used when → PMT Tradovate or → PMT Rithmic is on.", display=display.none)
+pcLicense    = input.string("", "PineConnector license ID", group=GROUP_EXEC, tooltip="Your PineConnector license ID — the number your MT4/5 EA listens on. Used when → PineConnector is on.", display=display.none)
 pcSymbol     = input.string("", "PineConnector symbol (empty = chart)", group=GROUP_EXEC, tooltip="Broker symbol for the MT4/5 order, e.g. EURUSD. Empty = this chart's ticker. Set it when your broker's symbol differs from the chart symbol.", display=display.none)
-pcRisk       = input.float(1.0, "PineConnector risk / lots", minval=0, group=GROUP_EXEC, tooltip="The 'risk' value sent to PineConnector (lot size, or risk units, per your EA's configuration).", display=display.none)
+pcRisk       = input.float(1.0, "PineConnector risk / lots", minval=0, group=GROUP_EXEC, tooltip="The 'risk' value sent to PineConnector (lot size or risk units, per your EA's configuration).", display=display.none)
 bool routeMiddleware = false   // D-51/inbox 25: deze route plaatst geen order op het live pad; geen knop
 // D-150 (08-10): hier stond `mwSecret = input.string(...)`, en die is WEG.
 // Reden 1 — een strategie-export schrijft ÉLKE `input.string` in platte tekst naar de
@@ -1841,13 +1788,15 @@ bool routeMiddleware = false   // D-51/inbox 25: deze route plaatst geen order o
 // Reden 3 — en hij komt ook niet terug: `docs/schema-event.md` §5 legt vast dat het secret
 // in de URL hoort (`/signal/{token}`), één authenticatiemechanisme en niet twee. Als D-86
 // de middleware-route aanzet, draagt het bericht dus geen secret meer.
-mwStrategy = input.string("TES-MGC-C", "Middleware strategy key", group=GROUP_EXEC, tooltip="Sleutel waarop de middleware accounts opzoekt. Default is de shorttitle van dit script; moet overeenkomen met de sleutel in accounts.yaml.", display=display.none)
+mwStrategy = input.string("TOR-NQ-HF", "Middleware strategy key", group=GROUP_EXEC, tooltip="Sleutel waarop de middleware accounts opzoekt. Default is de shorttitle van dit script; moet overeenkomen met de sleutel in accounts.yaml.", display=display.none)
 useMiddleware = routeMiddleware
-// Stond in alle negen scripts op "MΞX ΞL TΞSORO", dus elke Discord-kaart van de hele
-// vloot kwam binnen onder de naam TESORO. Leeg laten = de naam van dit script.
+usePMT       = routePMT
+useRithmic   = routeRithmic
+usePineConnector = routePineConnector
+useDiscord   = routeDiscord
 string botName = ""   // leeg = SCRIPT_NAME; de kaart draagt altijd de naam van dit script
-lockBufTicks = input.float(4, "Lock cost buffer (ticks)", minval=0, group=GROUP_PHASE, tooltip="Extra open-profit buffer (in ticks, per contract) required above the target before the intra-trade lock closes all — covers fees & slippage.")
-lockOnCap    = input.bool(true, "Close all when payout cap is reached intra-trade", group=GROUP_ALRT, tooltip="Once projected withdrawable (incl. open PnL) covers the FULL ladder cap plus the cost buffer, close everything (PMT + Discord) and bank the payout.")
+lockBufTicks = input.float(4, "Lock cost buffer (ticks)", minval=0, group=GROUP_ALRT, tooltip="Extra open-profit buffer (in ticks, per contract) required above the target before the intra-trade lock closes all — covers fees & slippage.")
+lockOnPass   = input.bool(true, "Close all when eval passes intra-trade", group=GROUP_ALRT, tooltip="Once open+closed PnL since start covers the eval target plus the cost buffer, close everything (PMT + Discord) and bank the pass.")
 avatarURL  = ""
 titleURL  = ""
 roleID  = ""
@@ -1917,7 +1866,6 @@ tradeDrawLast = input.int(0, "Trade annotations: last N bars (0 = all)", minval=
      tooltip="Geldt voor de trade-zones, het tekstblok en de exit-labels. 0 = de hele history. Staat los van het korte venster dat de FVG-boxen en de sessievensters begrenst; die ontstaan met tientallen per dag en zijn wél de dure post.")
 bool  inTradeDrawWin = tradeDrawLast <= 0 or (last_bar_index - bar_index) <= tradeDrawLast
 
-
 // === v5.5: THEMA-PALET =======================================================
 float _bgLum = 0.299 * color.r(chart.bg_color) + 0.587 * color.g(chart.bg_color) + 0.114 * color.b(chart.bg_color)
 bool visIsDark = visTheme == "Dark" ? true : visTheme == "Light" ? false : _bgLum < 128
@@ -1932,11 +1880,7 @@ color zRewardBg = color.new(vPOS, visIsDark ? 90 : 92)
 
 // === v5: EVAL / PA TRACKING ==================================================
 var string GROUP_EVAL = "13 · DEVELOPER — Settings"
-// Eval-tracking verwijderd als knop 25-08 (besluit Ferry: onduidelijk wat het doet, en
-// Phase=Custom dekt hetzelfde). De motor eronder staat achter een constante false en is
-// daarmee dood; hij wordt in een aparte ronde gestript zodra niets hem meer leest.
-bool evalTrack    = false
-bool evalTrailEod = true
+evalTrack       = input.bool(false, "Eval tracking on (NOT together with group 4b)", group=GROUP_EVAL, tooltip="Lightweight alternative to the full Apex phase layer (group 4b). Use ONE of the two — never both (duplicate PASSED/FAILED messages).", display=display.none)
 // De vier datum-inputs die hier stonden zijn weg (item 31): "No entries before start date",
 // "Start date/time (measure from)", "Use end date" en de einddatum. Ze zijn vervangen door het
 // ene venster [validFrom, validUntil] in groep 1; alles wat hieronder nog een datumgrens nodig
@@ -1945,17 +1889,15 @@ evalStartBal    = input.float(0, "Start balance ($)", step=100, group=GROUP_EVAL
      tooltip="Balance at the start date. Use when tracking an account already underway (e.g. a PA at +$800). On day 1 = peak; floor = start - trailing DD.", display=display.none)
 evalProfitTgt   = acctGoal
 evalTrailDD     = acctTrailDD
+evalTrailEod    = input.bool(false, "EOD-trailing (uit=intraday)", group=GROUP_EVAL,
+     tooltip="EOD: floor follows the closed daily balance only (milder). Intraday: floor follows the live peak (stricter).", display=display.none)
 
 // === v5.4: APEX LEGACY 30% MAE-GUARD =========================================
 var string GROUP_MAE = GROUP_PHASE
-useMaeGuard  = input.bool(false, "MAE guard on (only active in Apex PA phase)", group=GROUP_MAE,
-     tooltip="Apex Legacy 30% Negative P&L (MAE) rule: open negative P&L may never exceed 30% of the profit balance at the START of the day. New/low-profit accounts: 30% of the trailing drawdown (50k: $750). Once EOD profit reaches 2x the safety net (trailing DD + $100): 50%. This guard automatically scales contracts down so stop risk fits, and only blocks a trade if even 1 contract does not fit. Active only when Account phase (group 8) is Apex PA, with the live-sync PnL offset filled in.", display=display.none)
-maeBasePct   = input.float(30, "Base limit (% of profit balance)", minval=5, maxval=100, step=5, group=GROUP_MAE, tooltip="Apex base MAE limit: open loss as % of start-of-day profit balance (rule: 30%).", display=display.none)
-maeGrownPct  = input.float(50, "Limit after 2x safety net (%)", minval=5, maxval=100, step=5, group=GROUP_MAE, tooltip="MAE limit once EOD profit has reached 2x the safety net (rule: 50%).", display=display.none)
-maeMarginPct = input.float(10, "Safety margin (%)", minval=0, maxval=50, step=5, group=GROUP_MAE,
-     tooltip="Extra buffer below the Apex limit for slippage and open-PnL swings. 10% means the guard uses 90% of the allowed room.", display=display.none)
-
-// === v5: CSV TRADE-JOURNAAL (Notion) =========================================
+useMaeGuard  = false
+maeBasePct   = 30.0
+maeGrownPct  = 50.0
+maeMarginPct = 10.0
 var string GROUP_JRNL = GROUP_EVAL
 useJournal   = routeJournal
 jrnlJsonWrap = true
@@ -1994,8 +1936,6 @@ bool execInstance = usePMT or useRithmic or usePineConnector or useMiddleware
 // === TIME GATE ==============================================================
 // ============================================================================
 hourEnabled = array.from(timeHour00,timeHour01,timeHour02,timeHour03,timeHour04,timeHour05,timeHour06,timeHour07,timeHour08,timeHour09,timeHour10,timeHour11,timeHour12,timeHour13,timeHour14,timeHour15,timeHour16,timeHour17,timeHour18,timeHour19,timeHour20,timeHour21,timeHour22,timeHour23)
-bool dirHourLongPass  = true    // richtings-uurmap verwijderd 25-08; stand was UIT, dus identiek
-bool dirHourShortPass = true    // idem
 f_toMOD(_h,_m) => _h*60+_m
 f_inRangeMOD(_sh,_sm,_eh,_em) =>
     _cur = f_minuteOfDay()
@@ -2008,7 +1948,7 @@ f_isTradingDay() =>
      (tradeDOW == dayofweek.tuesday and tradeTuesday) or (tradeDOW == dayofweek.wednesday and tradeWednesday) or
      (tradeDOW == dayofweek.thursday and tradeThursday) or (tradeDOW == dayofweek.friday and tradeFriday) or
      (tradeDOW == dayofweek.saturday and tradeSaturday)
-monEarlyBlock = false   // Skip-Monday verwijderd 25-08: oude aanname, de statistiek bepaalt dit zelf
+monEarlyBlock = false   // Skip-Monday verwijderd 25-08 (besluit Ferry): oude aanname, de statistiek bepaalt dit zelf
 bool _mregLondon = f_inRangeMOD(2, 0, 5, 0)
 bool _mregUsMorning = f_inRangeMOD(7, 0, 12, 0)
 bool _mregGlobex = f_inRangeMOD(18, 0, 19, 0)
@@ -2069,10 +2009,6 @@ bool paFiltersOK = true
 timeGatePass = timeGatePassRaw and paFiltersOK
 inFlatWindow = useAutoFlat and f_inRangeMOD(flatHour, flatMinute, resumeHour, resumeMinute)
 
-// De hele event-kalender (roll / triple witching / OpEx / FOMC / NFP) is 25-08 verwijderd
-// samen met zijn poort: de master stond op false, dus geen enkele tak kon ooit blokkeren.
-bool evtGateOK = true
-
 var bool hasTraded = false
 if not timeGatePass
     hasTraded := false
@@ -2089,7 +2025,7 @@ if bar_index >= 2
     fvgBottom := fvgDirection > 0 ? high[2] : fvgDirection < 0 ? high : na
 fvgSizePrice = not na(fvgTop) ? math.abs(fvgTop - fvgBottom) : na
 fvgMid = not na(fvgTop) ? (fvgTop + fvgBottom) / 2.0 : na
-fvgPasses = not useGapFilter or (not na(fvgSizePrice) and fvgSizePrice >= f_distPrice(gapMinSizeEff) and fvgSizePrice <= f_distPrice(gapMaxSizeEff) and fvgSizePrice > 0)
+fvgPasses = not useGapFilter or (not na(fvgSizePrice) and fvgSizePrice >= f_distPrice(gapMinSize) and fvgSizePrice <= f_distPrice(gapMaxSize) and fvgSizePrice > 0)
 bullCandle = fvgDirection == 1 and fvgPasses
 bearCandle = fvgDirection == -1 and fvgPasses
 
@@ -2196,22 +2132,12 @@ vetoLongOK  = not useVwapVeto or close > vwapVal
 vetoShortOK = not useVwapVeto or close < vwapVal
 
 // ============================================================================
-// === DELTA FILTER (per-bar, vereenvoudigd) ==================================
+// === DELTA / CVD FILTER — RESEARCH PARITY ====================================
 // ============================================================================
-// v6.8.10 AUTO-GUARD (non-futures assets): the delta filter needs volume.
-// On symbols with no real volume (many CFDs / spot) requestVolumeDelta has no
-// data -> auto-disable it. On forex/CFD (tick-volume proxy) auto-relax the
-// 4-bar streak to direction-only. Futures/crypto keep the full filter.
-// Twee motoren achter de dropdown in groep 9. De TV-volume-delta-tak hieronder is
-// letterlijk wat dit script altijd al draaide, inclusief de auto-guard; de proxy-tak is
-// de canonieke OHLCV-polariteit uit D-09 waar de Python/.NET-backtester op rekent.
-// Default staat op TradingView volume delta, dus vandaag verandert er geen signaal.
-// Pine-pariteit met de research-engine geldt ALLEEN op de proxy-stand; omzetten is een
-// onderzoeksronde vanaf trap 1, geen tweak.
-bool useResearchProxy = cvdEngine == "Research OHLCV proxy"
-bool hasBorrow = str.length(deltaBorrowSym) > 0
-bool cvdEff    = useCVDFilterEff and (useResearchProxy or hasBorrow or not na(volume))
-bool streakEff = useCvdStreak and (useResearchProxy or hasBorrow or syminfo.type == "futures" or syminfo.type == "crypto")
+// Canonical deterministic OHLCV polarity proxy used by the NQ eval research:
+// close>open = +1; close<open = -1; doji -> compare with previous close;
+// unresolved doji -> carry previous polarity.
+// CVD Count means consecutive proxy-direction bars aligned with the FVG direction.
 
 var int proxyDir = -1
 int _proxyDirNow = close > open ? 1 :
@@ -2220,42 +2146,17 @@ int _proxyDirNow = close > open ? 1 :
      (not na(close[1]) and close < close[1]) ? -1 :
      nz(proxyDir[1], -1)
 proxyDir := _proxyDirNow
+
 var int proxyBullStreak = 0
 var int proxyBearStreak = 0
 proxyBullStreak := proxyDir == 1 ? nz(proxyBullStreak[1], 0) + 1 : 0
 proxyBearStreak := proxyDir == -1 ? nz(proxyBearStreak[1], 0) + 1 : 0
 
-float perBarDelta = na
-bool bullDirOk = false
-bool bearDirOk = false
-bool bullStreakOk = false
-bool bearStreakOk = false
-int cvdBullStreakDisplay = 0
-int cvdBearStreakDisplay = 0
-
-if cvdEff and useResearchProxy
-    bullDirOk := proxyDir == 1
-    bearDirOk := proxyDir == -1
-    bullStreakOk := not streakEff or proxyBullStreak >= cvdTrendCountEff
-    bearStreakOk := not streakEff or proxyBearStreak >= cvdTrendCountEff
-    cvdBullStreakDisplay := proxyBullStreak
-    cvdBearStreakDisplay := proxyBearStreak
-else if cvdEff
-    if hasBorrow
-        [_upV, _dnV] = request.security_lower_tf(deltaBorrowSym, cvdLowerTf, [close > open ? volume : 0.0, close < open ? volume : 0.0])
-        perBarDelta := array.sum(_upV) - array.sum(_dnV)
-    else
-        [vdO, vdH, vdL, vdC] = ta.requestVolumeDelta(cvdLowerTf, "1D")
-        perBarDelta := vdC - vdO
-    bullDirOk := perBarDelta > 0
-    bearDirOk := perBarDelta < 0
-    int barsSinceNotBull = ta.barssince(not bullDirOk)
-    int barsSinceNotBear = ta.barssince(not bearDirOk)
-    cvdBullStreakDisplay := nz(barsSinceNotBull, 0)
-    cvdBearStreakDisplay := nz(barsSinceNotBear, 0)
-    bullStreakOk := not streakEff or nz(barsSinceNotBull, 99999) >= cvdTrendCountEff
-    bearStreakOk := not streakEff or nz(barsSinceNotBear, 99999) >= cvdTrendCountEff
-
+bool cvdEff = useCVDFilter
+bool bullDirOk = proxyDir == 1
+bool bearDirOk = proxyDir == -1
+bool bullStreakOk = not useCvdStreak or proxyBullStreak >= cvdTrendCount
+bool bearStreakOk = not useCvdStreak or proxyBearStreak >= cvdTrendCount
 bullCvdPass = not cvdEff or (bullDirOk and bullStreakOk)
 bearCvdPass = not cvdEff or (bearDirOk and bearStreakOk)
 
@@ -2481,10 +2382,36 @@ lockHit     = lockArmed and runningPnL <= riskDayPeak * equityLockPerc / 100.0
 // 📌 De D-108-notitie die hier stond -- nul in de registry betekent GEEN limiet, niet een
 // limiet van nul -- geldt onverminderd. Hij leeft nu in `firmDllActive` (`acctDLL > 0`) en
 // in `consistencyOK` (`consistencyPct <= 0`).
-bool _dexTrailOn = dayExitMode == "Day-trail (keep peak)" or dayExitMode == "Trail + cap"
+// --- risk-gate: sessie-state op GEREALISEERDE P&L ---------------------------
+var float rgBaseNet    = na
+var float rgPeak       = 0.0
+var float rgExitLvl    = na
+var bool  rgTrailArmed = false
+var int   rgClosedSeen = 0
+int  _rgHour = hour(time, activeTz)
+bool rgRoll  = na(rgBaseNet) or (_rgHour == rgRollHour and nz(hour(time[1], activeTz), -1) != rgRollHour)
+if rgRoll
+    rgBaseNet    := strategy.netprofit
+    rgPeak       := 0.0
+    rgExitLvl    := na
+    rgTrailArmed := false
+    rgClosedSeen := strategy.closedtrades
+float rgCum = strategy.netprofit - nz(rgBaseNet, strategy.netprofit)
+if useRiskGate and strategy.closedtrades > rgClosedSeen
+    rgClosedSeen := strategy.closedtrades
+    if not rgTrailArmed and rgTriggerT > 0 and rgCum >= rgTriggerT
+        rgTrailArmed := true
+        rgPeak       := rgCum
+        rgExitLvl    := rgCum - rgBufferB
+    else if rgTrailArmed and rgCum > rgPeak
+        rgPeak    := rgCum
+        rgExitLvl := rgPeak - rgBufferB
+bool  rgDllOpen = rgDllBasis == "Realized + open (cuts the trade)"
+float rgLive    = rgCum + (rgDllOpen ? nz(strategy.openprofit) : 0.0)
+bool rgDllHit   = useRiskGate and rgDLL > 0 and rgLive <= -rgDLL
+bool rgTrailHit = useRiskGate and rgTrailArmed and not na(rgExitLvl) and rgCum <= rgExitLvl
+bool _dexTrailOn = (dayExitMode == "Day-trail (keep peak)" or dayExitMode == "Trail + cap") and not (polOn and not na(polCapUSD))
 bool _dexCapOn   = dayExitMode == "Day-cap (hard target)" or dayExitMode == "Trail + cap"
-bool dayTrailArmed = dayTrailModel == "Legacy: activation = giveback" ? riskDayPeak > dayTrailUSDEff : riskDayPeak >= dayTrailActivationUSDEff
-float dayTrailGivebackEff = dayTrailModel == "Legacy: activation = giveback" ? dayTrailUSDEff : dayTrailGivebackUSDEff
 // === D-154 — de tellers lopen over GESLOTEN trades ==========================
 // Netto incl. commissie, zoals de day-trail al rekent (`strategy.netprofit` is netto en
 // Pine rapporteert de commissie los van de winst). Exact 0 telt als VERLIES.
@@ -2516,39 +2443,9 @@ if strategy.closedtrades > dexClosedSeen
 int  _dexHourPos    = (hour(time, activeTz) - rgRollHour + 24) % 24
 int  _dexT2Pos      = (dayTrail2FromHour - rgRollHour + 24) % 24
 bool dexTrail2Active = dayTrail2FromHour > 0 and dayTrailGiveback2USD > 0 and _dexHourPos >= _dexT2Pos
-float dexGivebackEff = dexTrail2Active ? dayTrailGiveback2USD * dailyScaleMult : dayTrailGivebackEff
-dayTrailHit = _dexTrailOn and dayTrailArmed and runningPnL <= riskDayPeak - dexGivebackEff
-dayCapHit   = _dexCapOn and riskDayPeak >= dayCapUSDEff
-// --- risk-gate: sessie-state op GEREALISEERDE P&L ---------------------------
-var float rgBaseNet    = na
-var float rgPeak       = 0.0
-var float rgExitLvl    = na
-var bool  rgTrailArmed = false
-var int   rgClosedSeen = 0
-int  _rgHour = hour(time, activeTz)
-bool rgRoll  = na(rgBaseNet) or (_rgHour == rgRollHour and nz(hour(time[1], activeTz), -1) != rgRollHour)
-if rgRoll
-    rgBaseNet    := strategy.netprofit
-    rgPeak       := 0.0
-    rgExitLvl    := na
-    rgTrailArmed := false
-    rgClosedSeen := strategy.closedtrades
-float rgCum = strategy.netprofit - nz(rgBaseNet, strategy.netprofit)
-if useRiskGate and strategy.closedtrades > rgClosedSeen
-    rgClosedSeen := strategy.closedtrades
-    if not rgTrailArmed and rgTriggerT > 0 and rgCum >= rgTriggerT
-        rgTrailArmed := true
-        rgPeak       := rgCum
-        rgExitLvl    := rgCum - rgBufferB
-    else if rgTrailArmed and rgCum > rgPeak
-        rgPeak    := rgCum
-        rgExitLvl := rgPeak - rgBufferB
-bool  rgDllOpen = rgDllBasis == "Realized + open (cuts the trade)"
-float rgLive    = rgCum + (rgDllOpen ? nz(strategy.openprofit) : 0.0)
-bool rgDllHit   = useRiskGate and rgDLL > 0 and rgLive <= -rgDLL
-bool rgTrailHit = useRiskGate and rgTrailArmed and not na(rgExitLvl) and rgCum <= rgExitLvl
-bool rgWindowOK = true   // entry-venster verwijderd 25-08 (besluit Ferry); de time gate doet dit werk
-
+float dexGivebackEff = dexTrail2Active ? dayTrailGiveback2USD : dayTrailUSD
+dayTrailHit = _dexTrailOn and riskDayPeak > dayTrailUSD and runningPnL <= riskDayPeak - dexGivebackEff
+dayCapHit   = polOn and not na(polCapUSD) ? riskDayPeak >= polCapUSD : (_dexCapOn and riskDayPeak >= dayCapUSD)
 if not dayHalted and (targetHit or lossHit or drawdownHit or lockHit or dayTrailHit or dayCapHit or rgDllHit or rgTrailHit or dexStreakLossHit or dexStreakWinHit or dexLossAfterPlus)
     dayHalted := true
     haltReason := rgDllHit ? "Risk-gate DLL" : rgTrailHit ? "Risk-gate trail" : dayCapHit ? "Day-cap" : dayTrailHit ? (dexTrail2Active ? "DAY-TRAIL-2" : "Day-trail") : dexStreakLossHit ? "STREAK-LOSS" : dexStreakWinHit ? "STREAK-WIN" : dexLossAfterPlus ? "LOSS-AFTER-PLUS" : targetHit ? "Daily Target" : lossHit ? "Daily Loss" : drawdownHit ? "Daily Drawdown" : "Equity Lock"
@@ -2577,7 +2474,7 @@ bool  consistencyOK = consistencyPct <= 0 or (profitSince > 0 and bestDaySince /
 // correct, met NUL call-sites in dertien scripts. De keten was gebouwd, de laatste schakel
 // ontbrak. Gevolg op het live pad: een 250K legacy account zette `pmtBlock` op $1.500
 // terwijl zijn cap $3.000 is -- het stopte met handelen op de helft van zijn cap.
-int   effPayoutNr = (isPA and paBacktestModeEff) ? math.min(paPayoutsThisCycle + 1, 6) : payoutNr
+int   effPayoutNr = (isPA and paBacktestMode) ? math.min(paPayoutsThisCycle + 1, 6) : payoutNr
 // De ladder komt nu uit de registry. Let op: `firmPreset` en niet `useFirmPreset` -- er is
 // geen handmatige ladder-input, dus de dropdown is de enige bron die er is. Voor een
 // programma dat de registry geen ladder geeft valt `f_firmLadder` terug op de Apex-50K-
@@ -2594,43 +2491,9 @@ float withdrawable = acctRealized - (acctTrailDD + 100)
 // Geen maximum betekent dat de volle-trede-eis vervuld IS, niet dat hij nooit kan.
 bool  fullCapReady = payoutEligible and (not capExists or withdrawable >= curLadderCap)
 bool  payoutReady = useWaitForCap ? fullCapReady : payoutEligible
-// HIER STOND: `pmtBlock := isPA and useWaitForCap and withdrawable >= curLadderCap`.
-// Dat is een deadlock, en Ferry liep er op …018 in. In de toestand `withdrawable >= cap`
-// EN `not consistencyOK` gold tegelijk `pmtBlock = true` (geen entries meer) en
-// `payoutReady = false` (geen payout mogelijk). De uitweg was afgesloten, want de
-// consistency-regel is `bestDaySince / profitSince < 30%`: `bestDaySince` staat vast, dus
-// de enige knop is `profitSince` omhoog -- en dat vraagt precies de trades die de blokkade
-// verhinderde. Het account kon die toestand niet op eigen kracht verlaten en verbrandde
-// bezette account-dagen zonder opbrengst -- exact de maat waar dit project op stuurt.
-// DE REGEL NU: de blokkade heeft alleen zin als de payout werkelijk aangevraagd KAN
-// worden. `payoutReady` is precies die voorwaarde -- hij draagt `payoutEligible` (en
-// daarmee `consistencyOK`, `acctLocked`, de qualifying days en de minimumpayout) plus
-// `withdrawable >= curLadderCap`. Kan de payout niet, dan beschermt een blokkade niets en
-// is dóórhandelen de enige weg eruit.
-// ⚠️ Gevolg dat je moet willen: een account dat boven zijn cap staat maar nog niet
-// payout-gerechtigd is handelt dóór en kan voorbij de laddertrede komen. Dat is geen
-// breach-risico -- de cap begrenst de HOOGTE van een payout-aanvraag, niet het verlies --
-// maar het betekent dat de "altijd op de volle trede aanvragen"-discipline in die ene
-// toestand wijkt voor de uitweg. Dat is de afweging, bewust zo.
-// D-148: zonder maximum is er niets om op te stoppen, dus geen blokkade. Dit is de
-// toestand waar account 018 in zit: voorbij vijf payouts, en het plafond waar het tegen
-// aan liep bestond alleen in onze code.
-// === v3.12.0 §2A — de payout-poort is INFORMATIE, geen orderblokkade =========
-// HIER STOND: `pmtBlock := isPA and useWaitForCap and payoutReady and capExists`.
-// Opdracht Ferry via Analyses & Data, 03-11: de payout-poort mag NOOIT een entry
-// tegenhouden. Payout-gereedheid wordt een kaart en een regel in de statuskaart, en verder
-// niets -- orders gaan door. Dit was de vierde keer dat deze klasse geld kostte (D-123,
-// D-125, D-146), en elke vorige ronde maakte de voorwaarde strakker in plaats van hem weg
-// te halen. Strakker was niet genoeg: 031 en 034 stuurden in oktober kaarten zonder orders.
-// WAT WEL EEN ENTRY MAG TEGENHOUDEN is dag- of accountbeëindigend en staat elders:
-// day-trail/day-cap/dagstops (D-154), de owner-DLL (D-110), een trailing-drawdown-breach
-// (`acctHalted`), `validFrom`/`validUntil`, de tijdpoort en de flat-window.
-// `pmtBlock` en `pmtBlockReason` blijven bestaan omdat de executietak ze leest, maar in dit
-// script zet niets ze meer op true. `useWaitForCap` en `Next payout number` blijven ook
-// bestaan -- die bepalen nu alleen nog wat de kaart zegt.
 if phaseOn and not acctHalted
     if acctPnL <= acctFloor
-        if isPA and paBacktestModeEff
+        if isPA and paBacktestMode
             paBreachCount += 1
             paResetCount  += 1
             paResetPnLPrev := acctNetSinceStart
@@ -2654,7 +2517,7 @@ if payoutReady and not payoutAlerted
 if not payoutReady
     payoutAlerted := false
 
-if isPA and paBacktestModeEff and payoutReady and barstate.isconfirmed
+if isPA and paBacktestMode and payoutReady and barstate.isconfirmed
     // Zonder maximum is de hele opneembare stand de payout; met maximum blijft het de trede.
     float _take = not capExists ? withdrawable : (useWaitForCap ? curLadderCap : math.min(withdrawable, curLadderCap))
     paTotalBanked += _take
@@ -2694,14 +2557,18 @@ if not acctStartArmed
     if _dateOK and _regOK
         acctStartArmed := true
 bool preStartBlock = not acctStartArmed
-canTrade = inValidWindow and timeGatePass and evtGateOK and rgWindowOK and not dayHalted and not inFlatWindow and not acctHalted and not preStartBlock and not phaseUnknown and not acctStartMissing
+canTrade = inValidWindow and timeGatePass and not dayHalted and not inFlatWindow and not acctHalted and not preStartBlock and polInstrOK and (not polOn or polLive) and not phaseUnknown and not acctStartMissing
+if barstate.islast and polOn and (not polInstrOK or not polLive)
+    var label _polWarn = na
+    label.delete(_polWarn)
+    _polWarn := label.new(bar_index, high, not polLive ? "⛔ PRESET GEPARKEERD — geen trades" : "⛔ INSTRUMENT-MISMATCH: preset " + polFam + "-familie op " + syminfo.ticker, style=label.style_label_down, color=color.new(color.red, 10), textcolor=color.white)
 
 
 // ============================================================================
 // === SIZING =================================================================
 // ============================================================================
 f_calcQty(_slDistPrice) =>
-    float _q = contractSizeEff
+    float _q = polOn ? polQty : contractSize
     if sizingMode != "Fixed contracts"
         float _riskUSD = sizingMode == "Fixed $ risk" ? riskValue : strategy.equity * riskValue / 100.0
         float _perUnit = _slDistPrice * syminfo.pointvalue
@@ -2715,8 +2582,8 @@ f_calcQty(_slDistPrice) =>
 isFlat = strategy.position_size == 0 and strategy.opentrades == 0
 var bool posRiskOff = false
 
-bool long0  = bullCandle and bullCvdPass and sigLongOK and canLong  and vetoLongOK  and sweepLongOK and canTrade and orGateLong  and dirHourLongPass and barstate.isconfirmed
-bool short0 = bearCandle and bearCvdPass and sigShortOK and canShort and vetoShortOK and sweepShortOK and canTrade and orGateShort and dirHourShortPass and barstate.isconfirmed
+bool long0  = bullCandle and bullCvdPass and sigLongOK and canLong  and vetoLongOK  and sweepLongOK and canTrade and orGateLong  and barstate.isconfirmed
+bool short0 = bearCandle and bearCvdPass and sigShortOK and canShort and vetoShortOK and sweepShortOK and canTrade and orGateShort and barstate.isconfirmed
 
 // === v6.1: FVG CONFIRMATION MEMORY ==========================================
 var array<int>   memBar = array.new<int>()
@@ -2761,8 +2628,8 @@ if confirmBars > 0 and barstate.isconfirmed
             int _age = bar_index - array.get(memBar, _k)
             if _age >= 1 and _age <= confirmBars
                 int _d = array.get(memDir, _k)
-                bool _ok = _d == 1 ? (bullCvdPass and sigLongOK and canLong and vetoLongOK and sweepLongOK and orGateLong and dirHourLongPass) :
-                     (bearCvdPass and sigShortOK and canShort and vetoShortOK and sweepShortOK and orGateShort and dirHourShortPass)
+                bool _ok = _d == 1 ? (bullCvdPass and sigLongOK and canLong and vetoLongOK and sweepLongOK and orGateLong) :
+                     (bearCvdPass and sigShortOK and canShort and vetoShortOK and sweepShortOK and orGateShort)
                 if _ok
                     memSigDir := _d
                     memSigMid := array.get(memMid, _k)
@@ -2790,7 +2657,7 @@ float sigGapTop = (long0 or short0) ? fvgTop    : memSigTop
 float sigGapBot = (long0 or short0) ? fvgBottom : memSigBot
 
 float sigFvgTicks = not na(sigGapTop) and not na(sigGapBot) ? math.abs(sigGapTop - sigGapBot) / syminfo.mintick : na
-int   sigStreakLen = longSignal ? cvdBullStreakDisplay : shortSignal ? cvdBearStreakDisplay : 0
+int   sigStreakLen = longSignal ? proxyBullStreak : shortSignal ? proxyBearStreak : 0
 int   sigFvgAge = (long0 or short0) ? 0 : memSigAge
 string sigDiag = "FVG" + str.tostring(sigFvgTicks, "#") + "|CVD" + str.tostring(sigStreakLen) + "|AGE" + str.tostring(sigFvgAge) + "|H" + str.tostring(hour(time, activeTz)) + "|D" + str.tostring(dayofweek(time, activeTz))
 
@@ -2798,11 +2665,11 @@ bool isLimitMode = entryMode == "Limit @ 50% FVG"
 float sigEntryPx = isLimitMode ? sigGapMid : close
 float sigStopPx = na
 if longSignal
-    sigStopPx := stopMode == "Swing structure" ? math.min(nz(lastPivLow, sigGapBot), sigGapBot) - f_distPrice(swingBufSize) : sigEntryPx - f_distPrice(slSizeLegacyEff)
+    sigStopPx := stopMode == "Swing structure" ? math.min(nz(lastPivLow, sigGapBot), sigGapBot) - f_distPrice(swingBufSize) : sigEntryPx - f_distPrice(slSizeLegacy)
 if shortSignal
-    sigStopPx := stopMode == "Swing structure" ? math.max(nz(lastPivHigh, sigGapTop), sigGapTop) + f_distPrice(swingBufSize) : sigEntryPx + f_distPrice(slSizeLegacyEff)
+    sigStopPx := stopMode == "Swing structure" ? math.max(nz(lastPivHigh, sigGapTop), sigGapTop) + f_distPrice(swingBufSize) : sigEntryPx + f_distPrice(slSizeLegacy)
 float sigStopDist = math.abs(sigEntryPx - sigStopPx)
-bool stopValid = not na(sigStopPx) and sigStopDist > syminfo.mintick and sigStopDist <= f_distPrice(maxStopSizeEff)
+bool stopValid = not na(sigStopPx) and sigStopDist > syminfo.mintick and sigStopDist <= (polOn ? polMaxStopT * syminfo.mintick : f_distPrice(maxStopSize))
 float sigQty = f_calcQty(sigStopDist)
 bool qtyOk = sigQty >= (allowFractionalQty ? 1e-4 : 1.0)
 
@@ -2841,7 +2708,7 @@ bool ddGuardOK = not phaseOn or not useDDGuard or (not na(ddRoom) and ddRoom >= 
 // ============================================================================
 f_trailOn(_slD) => useTrailEff and _slD > 0
 f_pmtJSON(_action, _qty, _price, _slD, _tpD, _ordType) =>
-    "{" + "\"symbol\":\"" + syminfo.ticker + "\",\"date\":\"" + str.format("{0,date,yyyy-MM-dd HH:mm:ss}", timenow) + "\",\"data\":\"" + _action + "\",\"quantity\":\"" + str.tostring(_qty) + "\",\"risk_percentage\":0,\"price\":\"" + str.tostring(_price) + "\",\"tp\":0,\"percentage_tp\":0,\"dollar_tp\":" + str.tostring(_tpD) + ",\"sl\":0,\"dollar_sl\":" + str.tostring(_slD) + ",\"percentage_sl\":0,\"trail\":" + (f_trailOn(_slD) ? "1" : "0") + ",\"trail_stop\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trBufEff) : 0) + ",\"trail_trigger\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trStartEff) : 0) + ",\"trail_freq\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trailUpdateStep) : 0) + ",\"update_tp\":false,\"update_sl\":false,\"breakeven\":" + ((useBEeff and _slD > 0) ? str.tostring(f_distPrice(beTrigEff)) : "0") + ",\"breakeven_offset\":" + ((useBEeff and _slD > 0) ? str.tostring(f_distPrice(beOffEff)) : "0") + ",\"token\":\"" + pmtToken + "\",\"pyramid\":false,\"reverse_order_close\":true,\"order_type\":\"" + _ordType + "\",\"multiple_accounts\":[{\"token\":\"" + pmtToken + "\",\"account_id\":\"" + accountID + "\",\"risk_percentage\":0,\"quantity_multiplier\":1}]}"
+    "{" + "\"strategy_name\":\"" + SCRIPT_NAME + "\",\"symbol\":\"" + syminfo.ticker + "\",\"date\":\"" + str.format("{0,date,yyyy-MM-dd HH:mm:ss}", timenow) + "\",\"data\":\"" + _action + "\",\"quantity\":" + str.tostring(_qty) + ",\"risk_percentage\":0,\"price\":\"" + str.tostring(_price) + "\",\"gtd_in_second\":0,\"stp_limit_stp_price\":0,\"tp\":0,\"percentage_tp\":0,\"dollar_tp\":" + str.tostring(_tpD) + ",\"sl\":0,\"dollar_sl\":" + str.tostring(_slD) + ",\"percentage_sl\":0,\"trail\":" + (f_trailOn(_slD) ? "1" : "0") + ",\"trail_stop\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trBufEff) : 0) + ",\"trail_trigger\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trStartEff) : 0) + ",\"trail_freq\":" + str.tostring(f_trailOn(_slD) ? f_distPrice(trailUpdateStep) : 0) + ",\"update_tp\":false,\"update_sl\":false,\"breakeven\":" + ((useBEeff and _slD > 0) ? str.tostring(f_distPrice(beTrigEff)) : "0") + ",\"breakeven_offset\":" + ((useBEeff and _slD > 0) ? str.tostring(f_distPrice(beOffEff)) : "0") + ",\"token\":\"" + pmtToken + "\",\"pyramid\":false,\"same_direction_ignore\":false,\"reverse_order_close\":true,\"order_type\":\"" + _ordType + "\",\"multiple_accounts\":[{\"token\":\"" + pmtToken + "\",\"account_id\":\"" + accountID + "\",\"risk_percentage\":0,\"quantity_multiplier\":1}]}"
 f_pcSym() => str.length(pcSymbol) > 0 ? pcSymbol : syminfo.ticker
 f_sendExec(_action, _qty, _price, _slD, _tpD, _ordType) =>
     bool _pmtRoute = usePMT or useRithmic
@@ -2865,6 +2732,9 @@ f_sendDiscord(_title, _desc) =>
     if useDiscord
         _tag = roleID == "" ? "" : "\"content\":\"<@&" + roleID + ">\","
 
+        // Zonder username landt de kaart onder de naam van de WEBHOOK ("Captain Hook") in
+        // plaats van onder het script. De negen funded scripts vallen al terug op SCRIPT_NAME;
+        // deze vier deden dat niet, dus je zag in Discord niet welke engine had gestuurd.
         _user = "\"username\":\"" + (botName == "" ? SCRIPT_NAME : botName) + "\","
         _ava  = avatarURL == "" ? "" : "\"avatar_url\":\"" + avatarURL + "\","
         _url  = titleURL == "" ? "" : "\"url\":\"" + titleURL + "\","
@@ -2881,7 +2751,7 @@ f_evalTail(bool _started, float _dT, float _dF, string _acct) =>
 // === v6.0: order alert_message — same structure as the CSV journal + CFG ====
 var string cfgStr = ""
 if barstate.isfirst
-    cfgStr := "ver=" + currentVersion + ";acct=" + jrnlAcct + ";qty=" + str.tostring(contractSizeEff, "#.#") + ";entry=" + (isLimitMode ? "limit50" : "market") + ";expiry=" + str.tostring(expiryBars) + ";fvg=" + str.tostring(gapMinSizeEff, "#") + "-" + str.tostring(gapMaxSizeEff, "#") + ";confW=" + str.tostring(confirmBars) + ";stop=" + stopMode + ";pivK=" + str.tostring(pivotK) + ";buf=" + str.tostring(swingBufSize, "#") + ";maxStop=" + str.tostring(maxStopSizeEff, "#") + ";tp=" + tpMode + (tpMode == "Fixed (units)" ? "(" + str.tostring(tpSize, "#") + ")" : "") + ";R=" + str.tostring(rMultIn, "#.#") + ";goalTp=" + (useGoalTp and isEval ? "1" : "0") + ";guard=" + (useDDGuard ? "1" : "0") + ";BEeff=" + (useBEeff ? str.tostring(beTrigEff, "#") + "/" + str.tostring(beOffEff, "#") : "off") + ";trailEff=" + (useTrailEff ? str.tostring(trStartEff, "#") + "/" + str.tostring(trBufEff, "#") : "off") + ";tpEff=" + tpModeEff + "(" + str.tostring(tpSizeEff, "#") + ")" + ";vwapVeto=" + (useVwapVeto ? "1" : "0") + ";cvd=" + (useCVDFilterEff ? "1" : "0") + ";streak=" + (useCvdStreak ? str.tostring(cvdTrendCountEff) : "off") + ";bias=" + (useBiasFilter ? "1" : "0") + ";sweep=" + (useSweepFilter ? "1" : "0") + ";DLL=" + (dailyLossOn ? str.tostring(dailyLossLimitEff, "#") + "(" + str.tostring(ownerDllSlUSD, "#") + "x" + str.tostring(ownerDllStops, "#") + "x" + str.tostring(contractSize, "#.#") + (firmDllActive ? "|firm" + str.tostring(acctDLL, "#") : "") + ")" : "off") + ";phase=" + accountPhase + ";firm=" + (useFirmPreset ? firmPreset : "manual") + ";ddModel=" + ddModel + ";trailDD=" + str.tostring(acctTrailDD, "#") + ";paDLL=" + str.tostring(acctDLL, "#") + ";mae=" + (useMaeGuard ? str.tostring(maeBasePct, "#") + "/" + str.tostring(maeGrownPct, "#") + "-m" + str.tostring(maeMarginPct, "#") : "off") + ";derisk=" + (useDerisk ? str.tostring(deriskLvl1, "#") + "->" + str.tostring(deriskQty1) + "/" + str.tostring(deriskLvl2, "#") + "->" + str.tostring(deriskQty2) : "off") + ";deriskPA=" + (useDeriskPA ? str.tostring(deriskPaLvl, "#") + "->" + str.tostring(deriskPaQty) : "off") + ";mktRegime=" + marketRegimeMode + ";dayTrailModel=" + dayTrailModel + ";dayTrailAct=" + str.tostring(dayTrailActivationUSDEff, "#") + ";dayTrailGive=" + str.tostring(dayTrailGivebackEff, "#") + ";dayScale=" + dailyScaleMode + ";rg=" + (useRiskGate ? str.tostring(rgDLL, "#") + "/" + str.tostring(rgTriggerT, "#") + "/" + str.tostring(rgBufferB, "#") : "off") + ";filters=" + (useBbwpFilter ? "bbwp" : "") + (useEmaFilter ? "ema" : "") + (useMfiFilter ? "mfi" : "") + (usePocFilter ? "poc" : "") + (useDpFilter ? "dp" : "") + (allowLongs and allowShorts ? "" : allowLongs ? "L" : "S") + ";tz=" + activeTz + ";validFrom=" + str.format_time(validFrom, "yyyy-MM-dd HH:mm", activeTz) + ";validUntil=" + str.format_time(validUntil, "yyyy-MM-dd HH:mm", activeTz) + ";graceH=24" + ";dexStop=" + str.tostring(maxLossStreak) + "/" + str.tostring(maxWinStreak) + "/" + str.tostring(lossAfterPlusUSD, "#") + "/" + str.tostring(dayTrailGiveback2USD, "#") + "@" + str.tostring(dayTrail2FromHour)
+    cfgStr := "ver=" + currentVersion + ";acct=" + jrnlAcct + ";qty=" + str.tostring(contractSize, "#.#") + ";entry=" + (isLimitMode ? "limit50" : "market") + ";expiry=" + str.tostring(expiryBars) + ";fvg=" + str.tostring(gapMinSize, "#") + "-" + str.tostring(gapMaxSize, "#") + ";confW=" + str.tostring(confirmBars) + ";stop=" + stopMode + ";pivK=" + str.tostring(pivotK) + ";buf=" + str.tostring(swingBufSize, "#") + ";maxStop=" + str.tostring(maxStopSize, "#") + ";tp=" + tpMode + (tpMode == "Fixed (units)" ? "(" + str.tostring(tpSize, "#") + ")" : "") + ";R=" + str.tostring(rMultIn, "#.#") + ";goalTp=" + (useGoalTp and isEval ? "1" : "0") + ";guard=" + (useDDGuard ? "1" : "0") + ";BEeff=" + (useBEeff ? str.tostring(beTrigEff, "#") + "/" + str.tostring(beOffEff, "#") : "off") + ";trailEff=" + (useTrailEff ? str.tostring(trStartEff, "#") + "/" + str.tostring(trBufEff, "#") : "off") + ";tpEff=" + tpModeEff + "(" + str.tostring(tpSizeEff, "#") + ")" + ";vwapVeto=" + (useVwapVeto ? "1" : "0") + ";cvd=" + (useCVDFilter ? "1" : "0") + ";streak=" + (useCvdStreak ? str.tostring(cvdTrendCount) : "off") + ";bias=" + (useBiasFilter ? "1" : "0") + ";sweep=" + (useSweepFilter ? "1" : "0") + ";DLL=" + (dailyLossOn ? str.tostring(dailyLossLimitEff, "#") + "(" + str.tostring(ownerDllSlUSD, "#") + "x" + str.tostring(ownerDllStops, "#") + "x" + str.tostring(contractSize, "#.#") + (firmDllActive ? "|firm" + str.tostring(acctDLL, "#") : "") + ")" : "off") + ";phase=" + accountPhase + ";firm=" + (useFirmPreset ? firmPreset : "manual") + ";ddModel=" + ddModel + ";trailDD=" + str.tostring(acctTrailDD, "#") + ";paDLL=" + str.tostring(acctDLL, "#") + ";mae=" + (useMaeGuard ? str.tostring(maeBasePct, "#") + "/" + str.tostring(maeGrownPct, "#") + "-m" + str.tostring(maeMarginPct, "#") : "off") + ";derisk=" + (useDerisk ? str.tostring(deriskLvl1, "#") + "->" + str.tostring(deriskQty1) + "/" + str.tostring(deriskLvl2, "#") + "->" + str.tostring(deriskQty2) : "off") + ";deriskPA=" + (useDeriskPA ? str.tostring(deriskPaLvl, "#") + "->" + str.tostring(deriskPaQty) : "off") + ";tz=" + activeTz + ";validFrom=" + str.format_time(validFrom, "yyyy-MM-dd HH:mm", activeTz) + ";validUntil=" + str.format_time(validUntil, "yyyy-MM-dd HH:mm", activeTz) + ";graceH=24" + ";dexStop=" + str.tostring(maxLossStreak) + "/" + str.tostring(maxWinStreak) + "/" + str.tostring(lossAfterPlusUSD, "#") + "/" + str.tostring(dayTrailGiveback2USD, "#") + "@" + str.tostring(dayTrail2FromHour)
 
 var bool cfgSent = false
 if sendCfgOnStart and barstate.isrealtime and not cfgSent
@@ -2903,27 +2773,6 @@ var bool payoutDiscordSent = false
 if payoutReady and not payoutDiscordSent
     payoutDiscordSent := true
     f_sendDiscord("💰 " + syminfo.ticker + " PAYOUT " + str.tostring(effPayoutNr) + " READY", jrnlAcct + " | SCRIPT-BALANS, NIET APEX — controleer in Tradovate | " + (useWaitForCap ? "FULL CAP " + capStr + " available | " : "") + "Withdrawable $" + str.tostring(withdrawable, "#") + " | realized $" + str.tostring(acctRealized, "#"))
-// === D-107 — één sluiting per bar naar buiten ===============================
-// Vijf paden kunnen op dezelfde bar plat willen: cap-/pass-lock, auto-flat, venster-grace,
-// dag-halt en account-halt. Elk had alleen zijn eigen once-guard, geen onderlinge
-// uitsluiting — dus een dag-halt op de bar waarop ook het flat-window ingaat stuurde TWEE
-// f_sendExec("close") naar het live pad, de tweede voor een positie die al dicht is.
-// Deze vlag is bar-lokaal (bewust GEEN var) en laat er per bar precies één door.
-// ⛔ strategy.close_all() blijft ongemoeid: dat pad is en blijft identiek, zodat deze
-// wijziging aantoonbaar alleen alert-plumbing raakt en de backtest bit-voor-bit gelijk is.
-bool flatSentBar = false
-
-var bool capLocked = false
-if lockOnCap and isPA and useWaitForCap and not capLocked and strategy.position_size != 0
-    float _lockBufC = lockBufTicks * syminfo.mintick * syminfo.pointvalue * math.abs(strategy.position_size)
-    if capExists and (acctRealized + strategy.openprofit) - (acctTrailDD + 100) >= curLadderCap + _lockBufC
-        capLocked := true
-        exitReasonNext := "CAP-LOCK"
-        strategy.close_all(comment="CAP-LOCK")
-        if not flatSentBar
-            flatSentBar := true
-            f_sendExec("close", math.abs(strategy.position_size), close, 0, 0, "MKT")
-        f_sendDiscord("🔐 " + syminfo.ticker + " CAP LOCK", jrnlAcct + " | " + "Projected withdrawable covers the FULL ladder cap (+" + str.tostring(lockBufTicks, "#") + "t cost buffer). Closing all — payout secured.")
 if not payoutReady
     payoutDiscordSent := false
 
@@ -2939,7 +2788,7 @@ if notifyDerisk and _pState > paNotifState
 paNotifState := _pState
 
 f_orderMsg(string _event, int _dir, float _entry, float _sl, float _tp, float _qty) =>
-    not alertMsgAuto ? "" : _event + "," + (_dir == 1 ? "LONG" : "SHORT") + "," + jrnlAcct + "," + syminfo.ticker + "," + str.tostring(_entry, format.mintick) + "," + str.tostring(_sl, format.mintick) + "," + str.tostring(_tp, format.mintick) + "," + str.tostring(_qty, "#.##") + (alertIncludeCfg ? "|CFG|" + cfgStr : "")
+    ""  // share/PMT-direct: nooit tekst als alert_message (415 + dubbele-orderrisico bij "Order fills")
 
 f_journal(string _event, int _dir, string _status, float _entry, float _stop, float _target, float _qty, float _pnl, bool _started, float _bal, float _dT, float _dF, bool _regOn, bool _regFav) =>
     if useJournal and not execInstance
@@ -3106,6 +2955,16 @@ if isFlat and pendDir != 0 and (bar_index - pendBar > expiryBars or inFlatWindow
 // ============================================================================
 // === POSITION MANAGEMENT ====================================================
 // ============================================================================
+// === D-107 — één sluiting per bar naar buiten ===============================
+// Vijf paden kunnen op dezelfde bar plat willen: cap-/pass-lock, auto-flat, venster-grace,
+// dag-halt en account-halt. Elk had alleen zijn eigen once-guard, geen onderlinge
+// uitsluiting — dus een dag-halt op de bar waarop ook het flat-window ingaat stuurde TWEE
+// f_sendExec("close") naar het live pad, de tweede voor een positie die al dicht is.
+// Deze vlag is bar-lokaal (bewust GEEN var) en laat er per bar precies één door.
+// ⛔ strategy.close_all() blijft ongemoeid: dat pad is en blijft identiek, zodat deze
+// wijziging aantoonbaar alleen alert-plumbing raakt en de backtest bit-voor-bit gelijk is.
+bool flatSentBar = false
+
 posSize = strategy.position_size
 inLong  = posSize > 0
 inShort = posSize < 0
@@ -3481,7 +3340,7 @@ if isNewTradingDay
 bool armedNow = notifyArmed and timeGatePass and not timeGatePass[1] and not inFlatWindow and not dayHalted and not acctHalted
 if armedNow
     armedSent := true
-    f_sendDiscord("🎯 " + syminfo.ticker + " ARMED", jrnlAcct + " | " + activeWindowName + " open | " + SCRIPT_NAME + " | " + syminfo.ticker + " | qty " + str.tostring(contractSizeEff, "#.#"))
+    f_sendDiscord("🎯 " + syminfo.ticker + " ARMED", jrnlAcct + " | " + activeWindowName + " open | " + SCRIPT_NAME + " | " + syminfo.ticker + " | qty " + str.tostring(contractSize, "#.#"))
     // v3.13.9 · Deze tekst-alert liep buiten de plainAlertsOK-poort en ging dus óók naar een
     // directe PMT-webhook (415 Unsupported Media Type bij elke vensteropening, gemeld 09-12).
     // Zelfde regel als CONFIG/PAYOUT/HALT: alleen als er geen executie- of notify-route aan staat.
@@ -3562,6 +3421,18 @@ float evalOpenPnL = (evalStarted and strategy.position_size != 0 and strategy.op
 evalBal := evalStarted ? evalStartBal + evalClosedPnL + evalOpenPnL : na
 
 float evalGain = evalStarted ? evalClosedPnL + evalOpenPnL : na
+var bool passLocked = false
+if lockOnPass and evalTrack and evalStarted and not passLocked and strategy.position_size != 0
+    float _lockBuf = lockBufTicks * syminfo.mintick * syminfo.pointvalue * math.abs(strategy.position_size)
+    if evalClosedPnL + evalOpenPnL >= evalProfitTgt + _lockBuf
+        passLocked := true
+        exitReasonNext := "PASS-LOCK"
+        strategy.close_all(comment="PASS-LOCK")
+        if not flatSentBar
+            flatSentBar := true
+            f_sendExec("close", math.abs(strategy.position_size), close, 0, 0, "MKT")
+        f_sendDiscord("🔐 " + syminfo.ticker + " PASS LOCK", jrnlAcct + " | " + "Open PnL banks the eval target (+" + str.tostring(lockBufTicks, "#") + "t cost buffer). Closing all — pass secured.")
+
 
 distTarget := (evalStarted and evalProfitTgt > 0) ? evalProfitTgt - evalGain : na
 distFail   := (evalStarted and evalTrailDD > 0 and not na(evalFloor)) ? evalBal - evalFloor : na
@@ -3591,6 +3462,14 @@ if evalTrack and evalStarted and not evalPassed and not evalFailed
             f_sendDiscord("💰✨ " + syminfo.ticker + " PA THRESHOLD", jrnlAcct + " | " + "Payout threshold reached! Gain $" + str.tostring(evalGain, "#") + " ≥ $" + str.tostring(evalPaThresh, "#") + " (balance $" + str.tostring(evalBal, "#") + "). 🤑")
 
 
+// D-125 (06-10) raakt dit script NIET, en dat is nagemeten in plaats van aangenomen.
+// De deadlock zat in `pmtBlock := isPA and useWaitForCap and withdrawable >= curLadderCap`
+// op de negen PA-scripts: cap bereikt dus geen entries, consistency niet gehaald dus geen
+// payout, en consistency verbetert alleen door te handelen. Hier hangt de blokkade op
+// `evalPassed` -- de eval is gehaald en de handel stopt om die pass veilig te stellen. Daar
+// is geen uitweg nodig: het account hoeft niets meer te doen, het wacht op omzetting naar PA.
+pmtBlock := evalTrack and evalPassed
+pmtBlockReason := "EVAL PASSED — target reached, executions stopped"
 plotshape(showSignals and longSignal, "Long Signal", shape.triangleup, location.belowbar, color=color.new(color.green, 0), size=size.small)
 plotshape(showSignals and shortSignal, "Short Signal", shape.triangledown, location.abovebar, color=color.new(color.red, 0), size=size.small)
 bool pendingActive = isFlat and pendDir != 0
@@ -3645,8 +3524,8 @@ if inDrawWin and barstate.isconfirmed
         f_evtLabel("💰 Payout P" + str.tostring(effPayoutNr) + " ready · $" + str.tostring(withdrawable, "#") + "/" + capStr, color.new(color.olive, 20))
     if lblBreach and acctHalted and not acctHalted[1]
         f_evtLabel("🏁 Account breached · " + acctHaltReason, color.new(color.maroon, 10))
-    if lblTrail and ((rgTrailArmed and not rgTrailArmed[1]) or (dayTrailArmed and not dayTrailArmed[1]))
-        f_evtLabel("🪤 Trail armed · exit $" + str.tostring(nz(rgExitLvl, riskDayPeak - dayTrailGivebackEff), "#"), color.new(color.teal, 20))
+    if lblTrail and rgTrailArmed and not rgTrailArmed[1]
+        f_evtLabel("🪤 Trail armed · exit $" + str.tostring(nz(rgExitLvl, riskDayPeak - dayTrailUSD), "#"), color.new(color.teal, 20))
 // === v5.5: TRADE-ZONES (licht gevulde entry<->SL en entry<->TP banden) ======
 // v3.13.2: eerst de VORIGE trade afmaken en loslaten, dan de nieuwe aanmaken. In die
 // volgorde, want bij twee fills in een bar gebeurt beide op dezelfde bar.
@@ -3895,7 +3774,7 @@ bool inOrder   = isFlat and pendDir != 0
 // positie betekent dat je op een backtestchart vrijwel nooit ziet dat hij bestaat - en dan
 // kun je ook niet controleren of hij klopt. Drie standen: POSITION, ORDER of FLAT.
 int nInd = (useEmaFilter ? 1 : 0) + (useVwapVeto ? 1 : 0) + (usePocFilter ? 1 : 0) + (useDpFilter ? 1 : 0) +
-     (useCVDFilterEff ? 1 : 0) + (useBbwpFilter ? 1 : 0) + (useMfiFilter ? 1 : 0) + 2
+     (useCVDFilter ? 1 : 0) + (useBbwpFilter ? 1 : 0) + (useMfiFilter ? 1 : 0) + 2
 int rAcctId = 0
 int rIndHdr = 1
 int rInd    = rIndHdr + 1
@@ -3934,9 +3813,9 @@ if showDashboard and barstate.islast
         table.cell(dash, 0, _r, "Discount/Premium", text_color=txtColor, text_size=txtSize, text_halign=text.align_left)
         table.cell(dash, 1, _r, na(dpPos) ? "—" : str.tostring(dpPos, "#") + "%" + f_arrow(dpPos <= dpMid ? 1 : -1), text_color=na(dpPos) ? txtColor : dpPos <= dpMid ? vPosTxt : vNegTxt, text_size=txtSize, text_halign=text.align_right)
         _r := _r + 1
-    if useCVDFilterEff
+    if useCVDFilter
         table.cell(dash, 0, _r, "CVD streak", text_color=txtColor, text_size=txtSize, text_halign=text.align_left)
-        table.cell(dash, 1, _r, str.tostring(sigStreakLen > 0 ? sigStreakLen : math.max(cvdBullStreakDisplay, cvdBearStreakDisplay)) + f_arrow(bullDirOk ? 1 : bearDirOk ? -1 : 0), text_color=bullDirOk ? vPosTxt : bearDirOk ? vNegTxt : txtColor, text_size=txtSize, text_halign=text.align_right)
+        table.cell(dash, 1, _r, str.tostring(sigStreakLen > 0 ? sigStreakLen : math.max(proxyBullStreak, proxyBearStreak)) + f_arrow(bullDirOk ? 1 : bearDirOk ? -1 : 0), text_color=bullDirOk ? vPosTxt : bearDirOk ? vNegTxt : txtColor, text_size=txtSize, text_halign=text.align_right)
         _r := _r + 1
     if useBbwpFilter
         table.cell(dash, 0, _r, "BBWP", text_color=txtColor, text_size=txtSize, text_halign=text.align_left)
@@ -4042,18 +3921,4 @@ if barstate.islast
         acctStartWarnLbl := label.new(bar_index, high,
              "⛔ ACCOUNTSTART NIET INGEVULD\nGEEN ENTRIES — zet 'Account start' op de datum waarop dit account begon",
              style=label.style_label_down, color=color.new(color.orange, 0), textcolor=color.white,
-             size=size.normal, textalign=text.align_left)
-
-// === v3.12.0 §2B — waarschuwing bij een day-guard die nog een TOTAAL is ========
-// De guards zijn per contract; een waarde die daar te groot voor is, is vrijwel zeker een
-// opgeslagen totaal van vóór v3.12.0 en maakt de day-trail onbruikbaar ruim. Buiten de
-// teken-laag, om dezelfde reden als de andere twee waarschuwingen: die zit achter een
-// drawing-budget.
-var label dayGuardWarnLbl = na
-if barstate.islast
-    label.delete(dayGuardWarnLbl)
-    if dayTrailActivationUSD > 500 or dayTrailGivebackUSD > 500 or dayCapUSD > 1000
-        dayGuardWarnLbl := label.new(bar_index, low,
-             "⚠️ DAY-GUARDS LIJKEN NOG TOTALEN\nDeze zijn sinds v3.12.0 PER CONTRACT (defaults 150/50/300) — nu effectief " + str.tostring(dayTrailActivationUSDEff, "#") + "/" + str.tostring(dayTrailGivebackUSDEff, "#") + "/" + str.tostring(dayCapUSDEff, "#"),
-             style=label.style_label_up, color=color.new(color.orange, 0), textcolor=color.white,
              size=size.normal, textalign=text.align_left)

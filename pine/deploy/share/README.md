@@ -1,45 +1,39 @@
 # Share-versies — voor wie het script met een directe PMT-webhook draait
 
-Deze map bevat kopieën van de basis-scripts (`pine/MEX_EL_*.pine`) met één afwijking:
-**`→ PMT Tradovate` staat standaard AAN.** Verder zijn ze byte-voor-byte gelijk aan de basis
-op dezelfde versie (zie `CHANGELOG.md` in `pine/`).
+Gebouwd door `make_share.py` uit de basis-scripts (`pine/MEX_EL_*.pine`). Versie in de titel:
+`v3.13.9-pmt`. **Herbouwen bij elke nieuwe basisversie:** `python3 pine/deploy/share/make_share.py`
+vanuit de repo-root, daarna lint (`python3 pine/tools/pine_lint.py <bestand>`).
 
-Bedoeld voor mensen die het script delen en de TradingView-alert **rechtstreeks** op de
-PickMyTrade-webhook zetten, zonder onze middleware ertussen. PMT accepteert alleen JSON; elke
-tekst-alert die TradingView meestuurt geeft daar een **415**. Vanaf **v3.13.9** verstuurt het
-script geen tekst-alerts meer zodra een order-route aan staat, dus de 415 verdwijnt — mits de
-instellingen hieronder kloppen.
+| Bestand | Basis |
+|---|---|
+| `EL_TESORO_MGC_PMT-direct.pine` | `MEX_EL_TESORO_MGC_CON_EOD_v1_0_0.pine` |
+| `EL_TORO_NQ_PMT-direct.pine` | `MEX_EL_TORO_NQ_HF_INTRA_v1_0_0.pine` |
 
-| Bestand | Basis | Afwijking |
-|---|---|---|
-| `EL_TESORO_MGC_v3.13.9_PMT-direct.pine` | `MEX_EL_TESORO_MGC_CON_EOD_v1_0_0.pine` v3.13.9 | `routePMT` default `true` |
+## Waarom de 415 kwam, en wat deze versie anders doet
+
+PickMyTrade accepteert alleen JSON. TradingView verstuurt een webhook als JSON wanneer het
+bericht geldige JSON is en anders als platte tekst; op tekst antwoordt PMT **415**. De basis-
+scripts sturen bij een PMT-route op elke **exit-order een CSV-regel als `alert_message`** (voor
+de journaalfunctie van de middleware). Staat de alert op *"Order fills and alert() function
+calls"* — de standaardkeuze in het alertvenster — dan gaat die CSV als tekst naar PMT: 415 bij
+elke exit, en een lege tekst bij elke entry. Dat is de "steeds"-fout.
+
+Vier afwijkingen t.o.v. de basis, verder byte-gelijk:
+1. `→ PMT Tradovate` standaard aan.
+2. `alert_message` is altijd leeg. Een alert die toch op "Order fills" staat stuurt dan een lege
+   body die PMT negeert — **nooit tekst, nooit een dubbele order.**
+3. De PMT-JSON volgt het door PMT gedocumenteerde formaat: `quantity` als getal, plus
+   `strategy_name`, `gtd_in_second`, `stp_limit_stp_price`, `same_direction_ignore`.
+4. Versie-achtervoegsel `-pmt` in de titel.
 
 ## Instellingen voor de gebruiker (in TradingView)
 
-1. **Inputs → Executie:** `→ PMT Tradovate` aan (staat al), `→ Discord`, `→ Journal (CSV)` en
-   `→ Middleware` **uit**. Vul `PMT Token` en `PMT/Tradovate Account ID` met eigen waarden.
-2. **Alert aanmaken:** conditie = dit script → **"Any alert() function call"**. Niet
-   "Order fills" of een strategie-event kiezen.
-3. **Message-veld:** **niet aanpassen**, laat de standaardtekst staan. Het script bouwt de
-   JSON zelf.
-4. **Webhook-URL:** de PMT-webhook van de gebruiker zelf.
-5. Alleen de **actuele versie** delen. Oudere versies (≤ v3.13.8) sturen een ARMED-tekst-alert
-   bij de sessiestart en geven bij PMT altijd een 415.
-
-## Voordat je een export of dit bestand deelt
-
-⚠️ Een TradingView-strategie-export schrijft **elke** input-waarde in platte tekst weg, ook het
-PMT-token en het account-ID. **Wis de `Properties`-tab vóór je een export deelt of uploadt.**
-De bestanden in deze map hebben lege `PMT Token`- en `Account ID`-velden en kunnen zo gedeeld.
-
-## Herbouwen na een nieuwe versie
-
-```bash
-cd pine
-sed -e 's/^routePMT           = input.bool(false, "→ PMT Tradovate"/routePMT           = input.bool(true, "→ PMT Tradovate"/' \
-    MEX_EL_TESORO_MGC_CON_EOD_v1_0_0.pine > deploy/share/EL_TESORO_MGC_v3.13.9_PMT-direct.pine
-python3 tools/pine_lint.py deploy/share/EL_TESORO_MGC_v3.13.9_PMT-direct.pine
-```
-
-Controle: `diff` op de `input.`-regels tussen basis en share-versie mag precies één regel
-verschillen (`routePMT`). Hernoem het bestand naar de nieuwe versie.
+1. **Oude alerts verwijderen.** TradingView bevriest het script op het moment van aanmaken; een
+   bijgewerkt script repareert een bestaande alert niet. Verwijderen en opnieuw aanmaken.
+2. **Alertconditie:** dit script → **"alert() function calls only"**. Niet "Order fills…".
+3. **Message-veld:** ongemoeid laten.
+4. **Webhook-URL:** de eigen PMT-webhook.
+5. **Inputs → Executie:** `→ PMT Tradovate` aan (staat al); Discord, Journal, PineConnector uit;
+   eigen `PMT Token` en `PMT/Tradovate Account ID` invullen.
+6. **Vóór je een export deelt: wis de `Properties`-tab** — de export schrijft het token en het
+   account-ID in platte tekst weg. De bestanden hier hebben lege velden en kunnen zo gedeeld.

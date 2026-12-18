@@ -9,6 +9,8 @@
 
 ---
 
+- 2026-12-18 · pine/share · **Oorzaak van de blijvende 415 bij directe PMT-gebruikers gevonden: `f_orderMsg` zet bij een PMT-route een CSV-regel als `alert_message` op elke `strategy.exit`; met de standaard alertconditie "Order fills and alert() function calls" gaat die als tekst naar PMT.** Share-versies `v3.13.9-pmt` (Tesoro MGC, Toro NQ HF) maken `alert_message` leeg en volgen het PMT-formaat (quantity als getal + 4 velden). Basis-scripts ongewijzigd · raakt Pine Dev (D-86: in het canonieke event hoort dit ook weg), `pine/deploy/share/`.
+- 2026-12-18 · pine/share · **Ferry heft de bevriezing van `pine/deploy/share/` op voor El Tesoro en El Toro** (verzoek 18-12); `make_share.py` bouwt ze reproduceerbaar; inbox 67 deels vervallen.
 - 2026-12-10 · D-206 · 🔴 **Stripe accepteert geen onderneming op Curaçao** (Stripe-support, gemeten 10-12). Open besluit Ferry: Stripe op NL (privé/NL-entiteit) of andere provider · raakt betaalpoort, facturatie, `docs/inrichting-bot-stripe.md`.
 - 2026-12-10 · spoor C · **BESLIST door Ferry: juridische toets komt later, bouwen gaat door** (*"juristen en legal zien we later wel"*). Concern is één keer gemeld en door Ferry gewogen. Enige rem die blijft: derden starten op sim-accounts (eval/funded); een live brokeraccount van een derde pas na expliciet akkoord van Ferry · raakt D-203..D-206, onboarding §1 stap 2.
 - 2026-12-10 · D-206 · **BESLIST door Ferry: MEX-abonnement minimaal $250/maand, betaling via Stripe, opzeg- en bewaartermijn 30 werkdagen, activiteit loopt via Curaçao**; credits op SM-voorstel: 2 per maand, losse credit $50 · raakt D-203, D-204, `docs/onboarding-derden.md`.

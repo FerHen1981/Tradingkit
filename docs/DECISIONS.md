@@ -9,6 +9,8 @@
 
 ---
 
+- 2026-12-19 · D-200b · **Kaarten zonder herkend account → kluis `discord_config` (nieuw `#config`-kanaal), env-webhook blijft vangnet** (Ferry 19-12). Gebouwd, smoke-getest · raakt deploy (nieuwe build nodig), D-204 (account opvoeren via dat kanaal).
+- 2026-12-19 · vloot · 🔴 **Ferry's live charts draaien verouderde scripts: El Toro `v1.0.2-NQ-HF-INTRA`, El Tesoro `v3.10.0`** (gemeld 19-12). Alerts wijzen al naar de middleware. Stap 6 = versie-update naar v3.13.9 + alert opnieuw · raakt OOS-klok (de bevroren config draaide dus niet live), Pine Dev, D-71.
 - 2026-12-19 · D-128 · ✅ **GESLOTEN: receiver draait sinds 10:25 UTC uit een build van de Tradingkit-checkout** (347599a, incl. D-200), via systemd-drop-in met terugweg; deploy-script `middleware/deploy/mex-receiver-deploy.sh` · raakt runtime-snapshot (D-137), Middleware App.
 - 2026-12-19 · D-200 · ✅ **Gebouwd (SM, op verzoek Ferry): `phase`/`discord_webhook_ref`/`aliases` per account in de config; `NotifyRoute` leest eerst de config + kluis, dan pas naampatroon/env.** Lokaal gecompileerd en smoke-getest in dry-run (4 routes + validatie). Kluisnamen: `discord_eval` · `discord_funded` · `discord_live` · `discord_personal` · raakt Middleware App (review), herstelplan stap 4/5, schema §3d.
 - 2026-12-19 · spoor C · **BESLIST door Ferry: privé invite-only (≤5 leden); Ferry en de leden hebben al Premium.** Gevolg: script-toegang zelf gratis, het abonnement dekt de dienst; zo in de voorwaarden (onboarding §3.2) · raakt D-206.

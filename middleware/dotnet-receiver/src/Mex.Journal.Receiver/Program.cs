@@ -406,7 +406,11 @@ app.MapPost("/signal/{token}", async (string token, HttpContext ctx) =>
         // verandert er niets aan een bestaande installatie.
         var account = NotifyRoute.AccountFrom(obj);
         var routed = NotifyRoute.WebhookFor(account, "trade", "discord");
-        var url = routed.Length > 0 ? routed : (Environment.GetEnvironmentVariable(discordEnv) ?? "");
+        // D-200b (19-12, Ferry): kaarten zonder herkend account gaan naar het config-kanaal
+        // (kluis `discord_config`) als dat gezet is; anders zoals vroeger naar de globale env-webhook.
+        var url = routed.Length > 0 ? routed
+                : ((SecretsStore.Get("discord_config") ?? "").Trim() is { Length: > 0 } cfgHook ? cfgHook
+                : (Environment.GetEnvironmentVariable(discordEnv) ?? ""));
 
 
         // SIGNAL BLOCKED is hoogfrequent: tijdens een day halt wordt élk signaal

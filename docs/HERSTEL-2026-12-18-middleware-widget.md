@@ -139,3 +139,15 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
 - Leerpunten voor de kluis-API (→ Middleware App): een lege waarde geldt als DELETE en antwoordt 200; een
   dubbel geplakte URL wordt zonder vorm-check opgeslagen. Voorstel: 400 op lege body bij PUT (DELETE apart),
   en voor `discord_*` een vormcheck op `https://discord.com/api/webhooks/<id>/<token>`.
+
+## H. 19-12 — funded-slot getest, config-kanaal, en wat stap 6 écht is
+
+- Funded-slot bevestigd met een tijdelijk testaccount (kaart → #funded, config daarna weer drie accounts).
+- Ferry heeft nu **2 PMT-abonnementen**, schaalt naar 3 zodra er funded accounts zijn (verwacht 22-12).
+- **Alle alerts wijzen al naar de middleware** — stap 6 is dus geen alert-verhuizing maar een **versie-update**:
+  op de charts draaien **El Toro `v1.0.2-NQ-HF-INTRA`** en **El Tesoro `v3.10.0`**, allebei ver vóór de bevroren
+  `v3.13.9` (geen validFrom/validUntil-venster, geen D-150, geen v3.13.x-fixes). Een alert bevriest het script,
+  dus per chart: script vervangen, inputs zetten, alert opnieuw.
+- Nieuw: kaarten zonder herkend account gaan naar kluis-slot **`discord_config`** (nieuw `#config`-kanaal) in
+  plaats van de globale env-webhook; env blijft vangnet. Ferry wil in dat kanaal ook accounts kunnen opvoeren
+  (`id, firma, fase`) — dat is bot-werk (D-204, bijgeschreven).

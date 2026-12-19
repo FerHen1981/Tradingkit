@@ -168,3 +168,12 @@ daar staat `VIEWER_API_TOKEN` (23 tekens) en het draaiende proces ziet hem. De 4
 leeg was. Drop-in verwijderd; de token in de chat was nooit actief. Oorzaak van de dode widget is dan: de token op
 de telefoon wijkt af van die in `.env` (nog te bevestigen met de curl-test op 200). Leerpunt voor D-137: de
 runtime-snapshot moet env-namen uit **beide** bronnen tonen.
+
+## J. 19-12 — widget-endpoint werkt; de cijfers lopen tot 18-12 (correctie op A.3)
+
+- `GET /api/widget?token=<.env-token>` → **200**, `dataThrough: 2026-12-18`. Oorzaak dode widget: **token op de
+  telefoon ≠ token in `middleware/.env`.** Fix: token overtypen op regel 23 van `MEX_Today.js`.
+- **Correctie op A.3:** het dashboard staat níét bevroren op 19-08. Er is een bron die tot gisteren loopt (vermoedelijk
+  de routed-journal/Notion Trade Journal-keten van D-163, niet de Fills-CSV's). ➡️ Middleware App: bevestig de bron,
+  en beoordeel de inhoud — "gisteren" toont 32 trades en ≈ −$15.470, totaal ≈ $39.527 gerealiseerd; echte accounts,
+  sim, of oude Apex-historie door elkaar? (D-74/D-121-gebied.)

@@ -160,3 +160,11 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
 - Fix: drop-in `/etc/systemd/system/mex-viewer.service.d/10-widget-token.conf` met `Environment=VIEWER_API_TOKEN=…`
   (mode 600), viewer herstarten, zelfde token op regel 23 van `MEX_Today.js`. De token is per D-135 alleen-lezen.
 - Daarna toont de widget vermoedelijk **DATA T/M 19-08** — dat is stap 8 (fills-bron), geen fout.
+
+### I-correctie (19-12, later): de token bestond wél
+
+Mijn meting las `systemctl show -p Environment` en miste het **EnvironmentFile** `/root/mex-journal/middleware/.env`;
+daar staat `VIEWER_API_TOKEN` (23 tekens) en het draaiende proces ziet hem. De 401's kwamen doordat mijn variabele
+leeg was. Drop-in verwijderd; de token in de chat was nooit actief. Oorzaak van de dode widget is dan: de token op
+de telefoon wijkt af van die in `.env` (nog te bevestigen met de curl-test op 200). Leerpunt voor D-137: de
+runtime-snapshot moet env-namen uit **beide** bronnen tonen.

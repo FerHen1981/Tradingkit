@@ -9,6 +9,7 @@
 
 ---
 
+- 2026-12-19 · D-200 · ✅ **Gebouwd (SM, op verzoek Ferry): `phase`/`discord_webhook_ref`/`aliases` per account in de config; `NotifyRoute` leest eerst de config + kluis, dan pas naampatroon/env.** Lokaal gecompileerd en smoke-getest in dry-run (4 routes + validatie). Kluisnamen: `discord_eval` · `discord_funded` · `discord_live` · `discord_personal` · raakt Middleware App (review), herstelplan stap 4/5, schema §3d.
 - 2026-12-19 · spoor C · **BESLIST door Ferry: privé invite-only (≤5 leden); Ferry en de leden hebben al Premium.** Gevolg: script-toegang zelf gratis, het abonnement dekt de dienst; zo in de voorwaarden (onboarding §3.2) · raakt D-206.
 - 2026-12-19 · D-128 · ✅ **Live receiver = repo-code** (md5 gelijk, repo ongewijzigd sinds de build van 08-10); de aparte boom is alleen een verouderde git-HEAD, geen verloren fix. Rest van D-128: bouwbron verleggen naar de checkout · D-135 draait (viewer herstart 09-12 > laatste wijziging 05-11) · D-163-timer en D-137-script nog te installeren · raakt herstelplan C1.
 - 2026-12-19 · D-128 · **Meting Ferry 19-12 (VPS):** receiver draait uit `/root/mex-middleware-b` (eigen git-repo, `master` @ 06e71af "Fase D werkend", **Program.cs lokaal gewijzigd en niet gecommit**); `/root/mex-journal` = Tradingkit-checkout op de werkbranch, actueel (c3cc7c7); viewer draait daaruit (poort 8080), receiver op 5000 met `dryRun:false, armed:true, pmtConfigured:true`; fills laatst 19-08; runtime-snapshot-timer draait, bestand bereikt repo nog niet · raakt herstelplan stap 1.

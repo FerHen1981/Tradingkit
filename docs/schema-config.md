@@ -313,3 +313,16 @@ gebruikte.
 3. Er ligt één voorbeeldconfiguratie die de huidige vloot exact beschrijft, en het gedrag
    daaronder is aantoonbaar gelijk aan vandaag.
 4. Geen enkele waarde uit de kluis komt voor in het configbestand of in het auditspoor.
+
+## 3d. ✅ D-200 (19-12) — drie routingvelden per account, gebouwd
+
+| Veld | Betekenis |
+|---|---|
+| `phase` | `eval` · `funded` · `live` · `personal`. Discord-kaarten van dit account gaan naar kluis-geheim `discord_<phase>`. |
+| `discord_webhook_ref` | Kluis-**naam** (geen URL) die wint van `phase`. Voor persoonlijke kanalen. |
+| `aliases` | Korte namen waarmee dit account in een Discord-kaart staat (Pine's `jrnlAcct`, bv. `FN232`); prefix-match. Het PMT-pad matcht op het volledige account-id. |
+
+Niets gezet → het oude naampatroon (`PA…`/`APEX…`) en de `NOTIFY_WEBHOOK_*`-env blijven gelden.
+⚠️ Pine's automatische `jrnlAcct` = eerste 2 tekens + laatste 3 tekens. Alleen `LL999-…` wordt als account
+herkend; voor id's die daar niet in passen (MFFU `MFFU…ufm`, numeriek Apex) vult Ferry op de chart
+**Journal account name** in (bv. `MF001-50k-251219`) en zet `MF001` als alias.

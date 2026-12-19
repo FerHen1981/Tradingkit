@@ -183,3 +183,15 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
 - `MEX · TODAY` toont live data (geen GEEN DATA / DATA T/M). Oorzaak was uitsluitend de token op de telefoon.
 - Nog zichtbaar uit de Notion Accounts-DB: rode stip (accounts op *breached*) en `10a` actieve evals — de oude
   Apex-accounts staan daar nog. → stap 9 (Accounts-DB opschonen) + inbox 81.
+
+## L. 19-12 (avond) — drie bevindingen uit de routed-log en `.env`
+
+1. 🔴 **De widget-token in `.env` was gelijk aan de plaatsvervangerwaarde uit het repo-script** (dus publiek bekend).
+   Lees-toegang tot de vlootcijfers met een bekend woord. Rotatie-commando aan Ferry gegeven (nieuwe willekeurige
+   waarde in `.env`, viewer herstart, telefoon bijwerken). Regel: een repo-plaatsvervanger mag nooit de echte waarde zijn.
+2. **Routed-log 17/18-12: 45–55 PMT-regels per dag voor het FundedNext-eval-account** (oude El Toro v1.0.2, intraday)
+   en 5 voor het live-account; 179–208 Discord-kaarten zonder account (oude kaartvorm → sinds vandaag `#config`);
+   33–78 regels `unknown` (tekstalerts van oude scripts). Verklaart "32 trades / −$15k gisteren" in de widget.
+   Open: zijn die PMT-orders uitgevoerd (`result`)? Zo ja → FN-chart z.s.m. om, niet pas maandag.
+3. **Besluit Ferry: schone lei** → `DASH_SKIP=209,APEX` als drop-in op viewer, public-stats, reconcile; Apex-fills blijven
+   op schijf. Accounts-DB: oude Apex-rijen op Archived, drie nieuwe rijen toevoegen (stap 9).

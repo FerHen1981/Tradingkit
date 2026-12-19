@@ -23,6 +23,7 @@ const TOKEN =
   "dedicatedAPItokenIphone"
 
 const DEMO = false
+let LAST_REASON = DEMO ? "demo-stand" : ""
 
 
 // ==========================================================
@@ -79,23 +80,34 @@ async function getData() {
       )
 
 
+    // 19-12 (SM): reden van falen vasthouden en tonen — een stille terugval op DEMO
+    // leest als "de widget doet het niet" zonder te zeggen waarom (401 = token, 404/5xx =
+    // server, timeout = netwerk, "error" = de viewer kon de cijfers niet bouwen).
     try {
 
-      const j =
-        await new Request(url).loadJSON()
+      const req = new Request(url)
+      req.timeoutInterval = 12
+      const txt = await req.loadString()
+      const code = req.response && req.response.statusCode
 
-      if (
-        j &&
-        !j.error
-      ) {
+      let j = null
+      try { j = JSON.parse(txt) } catch (pe) { j = null }
 
+      if (code && code !== 200) {
+        LAST_REASON = "HTTP " + code + (code === 401 ? " (token)" : "")
+      } else if (j && j.error) {
+        LAST_REASON = "viewer: " + String(j.error).slice(0, 40)
+      } else if (!j) {
+        LAST_REASON = "geen JSON"
+      } else {
         return j
-
       }
 
     }
 
-    catch (e) {}
+    catch (e) {
+      LAST_REASON = String(e && e.message ? e.message : e).slice(0, 48)
+    }
 
   }
 
@@ -104,6 +116,7 @@ async function getData() {
   return {
 
     _demo: true,
+    _reason: LAST_REASON,
 
     spark:
       [
@@ -1479,19 +1492,49 @@ if (
   d._demo
 ) {
 
+  // 19-12: geen stille DEMO meer — zeg waarom er geen data is.
   const dm =
     head.addText(
-      "DEMO"
+      "GEEN DATA" + (d._reason ? " · " + d._reason : "")
     )
 
   dm.font =
     Font.boldSystemFont(7)
 
   dm.textColor =
-    C.orangeLight
+    C.bad
+
+  dm.lineLimit = 1
+  dm.minimumScaleFactor = 0.6
 
 
   head.addSpacer(5)
+
+} else if (d.dataThrough) {
+
+  // 19-12: toon hoe oud de cijfers zijn als de fills ouder zijn dan 3 dagen.
+  const through = new Date(d.dataThrough)
+  const ageDays = isNaN(through) ? 0 : (Date.now() - through.getTime()) / 86400000
+
+  if (ageDays > 3) {
+
+    const st =
+      head.addText(
+        "DATA T/M " + (fmtSessionDate(d.dataThrough) || String(d.dataThrough).slice(0, 10))
+      )
+
+    st.font =
+      Font.boldSystemFont(7)
+
+    st.textColor =
+      C.orangeLight
+
+    st.lineLimit = 1
+    st.minimumScaleFactor = 0.6
+
+    head.addSpacer(5)
+
+  }
 
 }
 

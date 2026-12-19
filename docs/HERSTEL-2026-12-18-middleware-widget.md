@@ -151,3 +151,12 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
 - Nieuw: kaarten zonder herkend account gaan naar kluis-slot **`discord_config`** (nieuw `#config`-kanaal) in
   plaats van de globale env-webhook; env blijft vangnet. Ferry wil in dat kanaal ook accounts kunnen opvoeren
   (`id, firma, fase`) — dat is bot-werk (D-204, bijgeschreven).
+
+## I. 19-12 — oorzaak widget gevonden: `VIEWER_API_TOKEN` staat niet op de viewer
+
+- Meting Ferry: `token-lengte: 0`; `/api/widget` → 401 zonder én met token. De read-only token waarmee de telefoon
+  leest bestaat niet in de omgeving van `mex-viewer`, dus géén enkele widget kon ooit data krijgen sinds die env
+  wegviel (viewer herstart 09-12). Niet het script, niet de fills: de poort zat dicht.
+- Fix: drop-in `/etc/systemd/system/mex-viewer.service.d/10-widget-token.conf` met `Environment=VIEWER_API_TOKEN=…`
+  (mode 600), viewer herstarten, zelfde token op regel 23 van `MEX_Today.js`. De token is per D-135 alleen-lezen.
+- Daarna toont de widget vermoedelijk **DATA T/M 19-08** — dat is stap 8 (fills-bron), geen fout.

@@ -9,6 +9,9 @@
 
 ---
 
+- 2026-12-19 · vloot · **BESLIST door Ferry: Apex live gaat van 2 MGC (TP 85) naar 1 MGC met TP 120** (`EL_TESORO_MGC_LIVE_1c_TP120.pine`), op basis van de Live-meting van november (2 MGC ≈ zekere breuk, 1 MGC TP120 14%) · raakt live chart, OOS-klok.
+- 2026-12-19 · eval · **Ferry: El Toro-evals bij FundedNext en MFFU worden behandeld alsof er een minimum van 2 handelsdagen en een 30%-consistency-regel geldt**, ongeacht wat de registry zegt (FN: geen; MFFU: 2 d/50%). Gevolg: "één trade en klaar" vervalt; qty/TP opnieuw meten op 3-jaarsdata (data 19-12 opnieuw aangeleverd) · raakt D-199-deploy-varianten, eval-throughput.
+- 2026-12-19 · D-200b · ✅ **`#config`-kanaal live: kluis `discord_config` gezet, testkaart zonder account landt daar** (Ferry 19-12).
 - 2026-12-19 · D-204 · **Ferry: Discord-bot nog even achterwege; `#config`-kanaal handmatig aangemaakt voor halt- en uitvalkaarten, webhook in kluis-slot `discord_config`.** Accounts opvoeren blijft via de API · raakt spoor C-planning.
 - 2026-12-19 · D-200b · **Kaarten zonder herkend account → kluis `discord_config` (nieuw `#config`-kanaal), env-webhook blijft vangnet** (Ferry 19-12). Gebouwd, smoke-getest · raakt deploy (nieuwe build nodig), D-204 (account opvoeren via dat kanaal).
 - 2026-12-19 · vloot · 🔴 **Ferry's live charts draaien verouderde scripts: El Toro `v1.0.2-NQ-HF-INTRA`, El Tesoro `v3.10.0`** (gemeld 19-12). Alerts wijzen al naar de middleware. Stap 6 = versie-update naar v3.13.9 + alert opnieuw · raakt OOS-klok (de bevroren config draaide dus niet live), Pine Dev, D-71.

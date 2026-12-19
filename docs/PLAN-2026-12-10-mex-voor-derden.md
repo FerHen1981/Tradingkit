@@ -90,3 +90,15 @@ Tegen $250/uur: alles wat één gebruiker apart vraagt — eigen instellingen bu
 | **Account-gezondheid**: afstand tot trailing drawdown en daglimiet, uit de geüploade statements | fase C | middel |
 
 ⚠️ Alles wat als "kans" of "verwachting" aan derden gepresenteerd wordt valt onder §3 punt 1 en 3. De OOS-regel geldt ook hier: **nergens claimen dat de vloot out-of-sample bewezen is.**
+
+## 0c. Besluit 19-12 — distributie van het script: weg A (invite-only op TradingView)
+
+Ferry koos A boven B (signaalservice via de middleware). Gevolgen:
+- Leden draaien het script op hun eigen TradingView met eigen alerts; materiaal = `pine/deploy/share/`
+  (v3.13.9-pmt) + `docs/handleiding-alerts-pmt.html`. De webhook kan naar PMT direct óf naar hun
+  eigen middleware-URL (D-203) — alleen via de middleware krijgen ze kanaal, caps en stats.
+- **TradingView-regels (19-12):** invite-only vraagt **Premium of Ultimate** op Ferry's account.
+  Privé invite-only: maximaal **5 gebruikers** en **geen betaling voor toegang** (ban-risico).
+  Betaald = **publiek** invite-only onder de vendor-eisen (openbare publicatie met beschrijving,
+  house rules, moderatie). Toegang alleen aan wie er expliciet om vraagt.
+- Open besluit Ferry: privé (≤5, script gratis, het abonnement dekt de dienst) of publiek vendor.

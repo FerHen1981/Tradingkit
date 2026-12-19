@@ -103,3 +103,18 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
 - `/root/mex-journal` = Tradingkit-checkout, werkbranch, actueel (`c3cc7c7`). Alleen `backtest/specs/custom.yaml` ongetrackt.
 - Receiver-unit heeft **geen EnvironmentFile**; env staat in de unit zelf of een drop-in (namen nog op te vragen).
 - Fills: laatste upload 19-08 (`Fills (38..40).csv`).
+
+## E. Meting 19-12 (stap 2) — het deploy-gat is kleiner dan gedacht
+
+- **Live `Program.cs` is byte-gelijk aan de repo** (zelfde md5, 1389 regels); de "lokale wijziging" in
+  `/root/mex-middleware-b` is alleen een diff tegen de verouderde HEAD van die aparte repo. Build-dll 08-10 09:07,
+  bron 08-10 09:07, repo-receiver sindsdien ongewijzigd → **de draaiende receiver = de repo-code**. D-116 (demping)
+  draait dus. Endpoints `/api/config/audit` en `/api/secrets` → 401 (bestaan).
+- Viewer herstart 09-12, `viewer.py` laatst gewijzigd 05-11 → **D-135 draait.**
+- **Wat ontbreekt:** `mex-fleet-daily.timer` niet geïnstalleerd (D-163); snapshot-script op de VPS waarschijnlijk de
+  oude versie (D-137, timer loopt maar bestand bereikt repo niet); config-store leeg (`mex.json` 63 bytes), kluis-bestand
+  bestaat nog niet; één Discord-webhook (`MEX_DISCORD_WEBHOOK`), geen `NOTIFY_WEBHOOK_*`; geen `MEX_ACCOUNT_QTY` (D-122 ✓).
+- Env-namen receiver: `MEX_WEBHOOK_SECRET MEX_PMT_URL MEX_DRY_RUN MEX_DISCORD_WEBHOOK MEX_CONFIG_API_TOKENS
+  MEX_RENDER_* MEX_CARD_MAX_PER_MINUTE DOTNET_SYSTEM_NET_DISABLEIPV6`.
+- **Gevolg voor stap C1:** geen code-herstel nodig; wel de bouwbron verleggen naar de Tradingkit-checkout zodat
+  D-199/D-200 straks via `git pull` + `dotnet publish` landen. Dat kan nu, zonder posities en zonder alerts.

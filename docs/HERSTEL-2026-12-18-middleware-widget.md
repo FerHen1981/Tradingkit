@@ -195,3 +195,15 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
    Open: zijn die PMT-orders uitgevoerd (`result`)? Zo ja → FN-chart z.s.m. om, niet pas maandag.
 3. **Besluit Ferry: schone lei** → `DASH_SKIP=209,APEX` als drop-in op viewer, public-stats, reconcile; Apex-fills blijven
    op schijf. Accounts-DB: oude Apex-rijen op Archived, drie nieuwe rijen toevoegen (stap 9).
+
+## M. 19-12 (avond) — 🔴 FN-eval handelt live met de oude config
+
+- Routed-log 18-12: **55 PMT-orders voor het FundedNext-eval-account, alle "Successfully send"** → El Toro v1.0.2
+  intraday draait echt op dat account. De widget-"gisteren" (−$15.470, 32 trades) is dit account, intent-gebaseerd.
+  Actie Ferry: alert pauzeren, saldo/DD bij FundedNext nakijken, chart direct om naar `4c_TP155_fundednext` (PMT-token
+  voor FN bestaat al — tweede abonnement = FundedNext). MFFU wacht op maandag.
+- `DASH_SKIP=209,APEX` actief op viewer/public-stats/reconcile: trades gefilterd (spark veranderd), maar `realized`
+  komt uit de Notion Accounts-DB → Apex-rijen archiveren (stap 9) vóór het totaal klopt.
+- Token-rotatie nog niet bevestigd.
+- Wens Ferry: vijf eigen iconen (rode/groene vlam, rode/groene stier, grijze stip) in Discord-kaarten → als server-emoji
+  uploaden, namen aanleveren; Pine Dev (titels) + renderer. Cosmetisch, na de punten hierboven.

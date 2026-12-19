@@ -19,6 +19,8 @@ toro 122 fundednext_50k_rapid_eval 0 EL_TORO_NQ_EVAL_4c_TP122_fundednext.pine
 toro 122 topstep_50k_eval          1 EL_TORO_NQ_EVAL_4c_TP122_topstep.pine
 toro 155 fundednext_50k_rapid_eval 0 EL_TORO_NQ_EVAL_4c_TP155_fundednext.pine
 toro 155 topstep_50k_eval          1 EL_TORO_NQ_EVAL_4c_TP155_topstep.pine
+toro 122 mffu_50k_eval             0 EL_TORO_NQ_EVAL_4c_TP122_mffu.pine
+toro 155 mffu_50k_eval             0 EL_TORO_NQ_EVAL_4c_TP155_mffu.pine
 tes() { # $1=qty $2=preset-or-LIVE $3=tp $4=out
   if [ "$2" = LIVE ]; then PRE='s/^$NOOP$//'; else PRE="s/^firmPreset    = input.string(\"apex_50k_legacy_pa\", \"Firm program\"/firmPreset    = input.string(\"$2\", \"Firm program\"/"; fi
   sed -e "s/^contractSize       = input.float(1, \"Fixed Qty\"/contractSize       = input.float($1, \"Fixed Qty\"/" -e "$PRE" \

@@ -177,3 +177,9 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
   de routed-journal/Notion Trade Journal-keten van D-163, niet de Fills-CSV's). ➡️ Middleware App: bevestig de bron,
   en beoordeel de inhoud — "gisteren" toont 32 trades en ≈ −$15.470, totaal ≈ $39.527 gerealiseerd; echte accounts,
   sim, of oude Apex-historie door elkaar? (D-74/D-121-gebied.)
+
+## K. 19-12 14:40 — widget hersteld (bevestigd met schermafbeelding)
+
+- `MEX · TODAY` toont live data (geen GEEN DATA / DATA T/M). Oorzaak was uitsluitend de token op de telefoon.
+- Nog zichtbaar uit de Notion Accounts-DB: rode stip (accounts op *breached*) en `10a` actieve evals — de oude
+  Apex-accounts staan daar nog. → stap 9 (Accounts-DB opschonen) + inbox 81.

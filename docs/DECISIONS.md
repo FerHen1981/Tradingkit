@@ -9,6 +9,7 @@
 
 ---
 
+- 2026-12-19 · eval · **Gemeten (NQ 3 j., El Toro met Pine-deploy-inputs): één trade (4 NQ TP155, max 1 winst/dag) slaagt 49% in 1 dag onder FN-registry; onder Ferry's 2-dagen/30%-aanname is het beste 1 NQ TP90 met 37% in ±19 dagen. De aanname kost 12–15 pt slaagkans en 17–19 dagen per poging. `maxWinStreak=1` in elke toprij → deploy-varianten aangepast** · `docs/metingen/2026-12-19-toro-eval/` · raakt D-199-charts, Backtest Setup (validation/), Pine Dev.
 - 2026-12-19 · vloot · **BESLIST door Ferry: Apex live gaat van 2 MGC (TP 85) naar 1 MGC met TP 120** (`EL_TESORO_MGC_LIVE_1c_TP120.pine`), op basis van de Live-meting van november (2 MGC ≈ zekere breuk, 1 MGC TP120 14%) · raakt live chart, OOS-klok.
 - 2026-12-19 · eval · **Ferry: El Toro-evals bij FundedNext en MFFU worden behandeld alsof er een minimum van 2 handelsdagen en een 30%-consistency-regel geldt**, ongeacht wat de registry zegt (FN: geen; MFFU: 2 d/50%). Gevolg: "één trade en klaar" vervalt; qty/TP opnieuw meten op 3-jaarsdata (data 19-12 opnieuw aangeleverd) · raakt D-199-deploy-varianten, eval-throughput.
 - 2026-12-19 · D-200b · ✅ **`#config`-kanaal live: kluis `discord_config` gezet, testkaart zonder account landt daar** (Ferry 19-12).

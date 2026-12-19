@@ -15,12 +15,19 @@ toro() { # $1=tp $2=preset $3=maxWinStreak $4=out
       -e 's/^useFirmPreset = input.bool(false, "Use firm preset/useFirmPreset = input.bool(true, "Use firm preset/' \
       -e "s/^firmPreset    = input.string(\"apex_50k_intraday_eval\", \"Firm program\"/firmPreset    = input.string(\"$2\", \"Firm program\"/" \
       -e "s/^maxWinStreak         = input.int(0, \"Max winsten op rij per dag (0 = uit)\"/maxWinStreak         = input.int($3, \"Max winsten op rij per dag (0 = uit)\"/" "$T" > "$D/$4"; }
-toro 122 fundednext_50k_rapid_eval 0 EL_TORO_NQ_EVAL_4c_TP122_fundednext.pine
+# 19-12: maxWinStreak=1 ("max 1 winst per dag") overal — in de eval-meting van 19-12 staat hij in élke toprij.
+toro 122 fundednext_50k_rapid_eval 1 EL_TORO_NQ_EVAL_4c_TP122_fundednext.pine
 toro 122 topstep_50k_eval          1 EL_TORO_NQ_EVAL_4c_TP122_topstep.pine
-toro 155 fundednext_50k_rapid_eval 0 EL_TORO_NQ_EVAL_4c_TP155_fundednext.pine
+toro 155 fundednext_50k_rapid_eval 1 EL_TORO_NQ_EVAL_4c_TP155_fundednext.pine
 toro 155 topstep_50k_eval          1 EL_TORO_NQ_EVAL_4c_TP155_topstep.pine
-toro 122 mffu_50k_eval             0 EL_TORO_NQ_EVAL_4c_TP122_mffu.pine
-toro 155 mffu_50k_eval             0 EL_TORO_NQ_EVAL_4c_TP155_mffu.pine
+toro 122 mffu_50k_eval             1 EL_TORO_NQ_EVAL_4c_TP122_mffu.pine
+toro 155 mffu_50k_eval             1 EL_TORO_NQ_EVAL_4c_TP155_mffu.pine
+# 19-12: meerdaagse route (2 dagen / 30% consistency, Ferry's aanname) — 1 NQ, TP 90, 1 winst per dag
+toro1() { toro "$1" "$2" 1 "$3"; sed -i 's/^contractSize       = input.float(4, "Fixed Qty"/contractSize       = input.float(1, "Fixed Qty"/' "$D/$3"; }
+toro1 90 fundednext_50k_rapid_eval EL_TORO_NQ_EVAL_1c_TP90_cons30_fundednext.pine
+toro1 90 mffu_50k_eval             EL_TORO_NQ_EVAL_1c_TP90_cons30_mffu.pine
+toro  122 mffu_50k_eval            1 EL_TORO_NQ_EVAL_2c_TP122_mffu.pine
+sed -i 's/^contractSize       = input.float(4, "Fixed Qty"/contractSize       = input.float(2, "Fixed Qty"/' "$D/EL_TORO_NQ_EVAL_2c_TP122_mffu.pine"
 tes() { # $1=qty $2=preset-or-LIVE $3=tp $4=out
   if [ "$2" = LIVE ]; then PRE='s/^$NOOP$//'; else PRE="s/^firmPreset    = input.string(\"apex_50k_legacy_pa\", \"Firm program\"/firmPreset    = input.string(\"$2\", \"Firm program\"/"; fi
   sed -e "s/^contractSize       = input.float(1, \"Fixed Qty\"/contractSize       = input.float($1, \"Fixed Qty\"/" -e "$PRE" \

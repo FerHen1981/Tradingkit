@@ -957,7 +957,7 @@ dayCapUSD   = input.float(300.0, "Day-cap hard target ($)", minval=50, step=25, 
 // ⚠️ Alle vier staan UIT. Zolang niemand ze aanzet is het gedrag ongewijzigd.
 maxLossStreak        = input.int(0, "Max verliezen op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
      tooltip="Na de k-de verliezende GESLOTEN trade op rij gaat de dag dicht: geen nieuwe entries, een lopende limietorder wordt geannuleerd. Een winnaar zet de teller op 0. 5 is de gemeten waarde met de beste verhouding (gelijke payout-kans, breach-kans gehalveerd). 0 = uit.")
-maxWinStreak         = input.int(0, "Max winsten op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
+maxWinStreak         = input.int(1, "Max winsten op rij per dag (0 = uit)", minval=0, maxval=50, group=GROUP_DEX,
      tooltip="Zelfde mechanisme, maar op winsten. ⚠️ Gemeten is dit DODELIJK voor een vers account (payout-kans 1,1%) en het beste wat er is voor een GELOCKT account met weinig ruimte (69% payout, 0% breach). Daarom een losse knop: de juiste waarde verschilt per accountfase. 0 = uit.")
 lossAfterPlusUSD     = input.float(0, "Eerste verlies boven +X sluit de dag ($, 0 = uit)", minval=0, step=25, group=GROUP_DEX,
      tooltip="Sluit een trade verliezend terwijl de gerealiseerde dag-P&L VÓÓR die trade al >= X stond, dan gaat de dag dicht. In dollars TOTAAL, niet per contract, dus deze schaalt mee met je qty. Gemeten gat: staat de dag om 04:00 ET op >= +$100 per contract, dan is de rest van de dag gemiddeld -$84 tot -$97. 0 = uit.")

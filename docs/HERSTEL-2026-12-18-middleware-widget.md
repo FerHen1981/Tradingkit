@@ -128,3 +128,14 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
 - Volgende deploys: `bash middleware/deploy/mex-receiver-deploy.sh` (nieuwe map per deploy, drop-in, herstart,
   health-check); terugweg `mex-receiver-rollback.sh`. `/root/mex-middleware-b` is vanaf nu alleen nog de bron van
   `appsettings.json` en kan later weg zodra die drie sleutels als env in de unit staan.
+
+## G. Stap 5 uitgevoerd 19-12 10:30–10:45 UTC — kluis, config en routing live bevestigd
+
+- Kluis: `discord_eval`, `discord_funded`, `discord_live` gezet (eerste poging: twee lege waarden en één dubbel
+  geplakte URL van 242 tekens → Discord 404; hersteld met lengtecontrole 121).
+- Config v2: drie accounts met `phase` (2× eval, 1× live) en alias (eerste 2 + laatste 3 tekens van het id).
+- **Routingtest met echte kaarten:** FN-alias → eval (204), MFFU-alias → eval (204), numeriek live-id → live.
+  Kaarten zonder account (halt, config) gaan naar `MEX_DISCORD_WEBHOOK` = het live-kanaal.
+- Leerpunten voor de kluis-API (→ Middleware App): een lege waarde geldt als DELETE en antwoordt 200; een
+  dubbel geplakte URL wordt zonder vorm-check opgeslagen. Voorstel: 400 op lege body bij PUT (DELETE apart),
+  en voor `discord_*` een vormcheck op `https://discord.com/api/webhooks/<id>/<token>`.

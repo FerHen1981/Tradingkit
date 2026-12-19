@@ -1058,6 +1058,16 @@ public static class NotifyRoute
                 ? Env("TELEGRAM_ALERT_WEBHOOK", "ALERT_WEBHOOK")
                 : Env("ALERT_WEBHOOK");
 
+        // D-200 (19-12) · Eerst de config: per account een kluis-verwijzing of een fase
+        // (eval · funded · live · personal → kluis `discord_<fase>`). Alleen voor Discord;
+        // Telegram houdt het env-pad. Niets gevonden → het bestaande naampatroon + env,
+        // zodat een installatie zonder config exact doet wat hij vandaag doet.
+        if (channel == "discord")
+        {
+            var fromConfig = FromConfig(account);
+            if (fromConfig.Length > 0) return fromConfig;
+        }
+
         var firm = Firm(account);
         var phase = Phase(account);
         var prefix = channel == "telegram" ? "TELEGRAM_NOTIFY_WEBHOOK" : "NOTIFY_WEBHOOK";
@@ -1068,6 +1078,37 @@ public static class NotifyRoute
         names.Add(prefix);
         if (channel == "telegram") names.Add("NOTIFY_WEBHOOK");   // cross-channel fallback
         return Env(names.ToArray());
+    }
+
+    /// D-200 · Zoekt het account in de config: exact op account-id (PMT-pad) of op een
+    /// alias-prefix (Discord-pad, waar alleen Pine's korte jrnlAcct zoals "FN232-50k-261219"
+    /// in de kaart staat). Geeft de webhook-URL uit de kluis, of "" als niets is gezet.
+    public static string FromConfig(string account)
+    {
+        var a = (account ?? "").Trim();
+        if (a.Length == 0) return "";
+        AccountConfig? cfg = null;
+        var accounts = ConfigProvider.Current.Accounts;
+        if (!accounts.TryGetValue(a, out cfg))
+        {
+            foreach (var kv in accounts)
+            {
+                if (kv.Value.Aliases.Any(al => a.StartsWith(al, StringComparison.OrdinalIgnoreCase)))
+                { cfg = kv.Value; break; }
+            }
+        }
+        if (cfg is null) return "";
+        if (!string.IsNullOrWhiteSpace(cfg.DiscordWebhookRef))
+        {
+            var v = (SecretsStore.Get(cfg.DiscordWebhookRef!) ?? "").Trim();
+            if (v.Length > 0) return v;
+        }
+        if (!string.IsNullOrWhiteSpace(cfg.Phase))
+        {
+            var v = (SecretsStore.Get("discord_" + cfg.Phase!.ToLowerInvariant()) ?? "").Trim();
+            if (v.Length > 0) return v;
+        }
+        return "";
     }
 
     /// Account uit een Pine-bericht — zelfde vorm die render-signal.js herkent

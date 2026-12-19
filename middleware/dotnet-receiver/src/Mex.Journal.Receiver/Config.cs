@@ -56,6 +56,15 @@ public sealed class AccountConfig
     // ontbrekende file — dit is een override, geen vervanger.
     public int? Contracts { get; init; }
 
+    // D-200 (19-12) · Discord-routing uit de config i.p.v. uit het naampatroon.
+    // `phase`: eval · funded · live · personal → kluis-naam `discord_<phase>`.
+    // `discord_webhook_ref`: expliciete kluis-naam per account (wint van phase).
+    // `aliases`: korte namen waarmee dit account in een Discord-kaart staat
+    // (Pine's jrnlAcct = 2 letters + 3 tekens, bv. "FN232"); prefix-match.
+    public string? Phase { get; init; }
+    public string? DiscordWebhookRef { get; init; }
+    public IReadOnlyList<string> Aliases { get; init; } = Array.Empty<string>();
+
     // Reserveringen voor latere fasen — leeg gelaten in de reader zodat er
     // geen dead code ontstaat. Volgt schema §3 op het moment dat D-91/D-92
     // ze consumeren.
@@ -367,6 +376,11 @@ public static class ConfigProvider
                     Status = a["status"]?.ToString()?.ToLowerInvariant() ?? "active",
                     DailyEntryCap = ReadIntFromCaps(a["caps"], "entries_per_day"),
                     Contracts = ReadIntOrNull(a["contracts"]),
+                    Phase = a["phase"]?.ToString()?.Trim().ToLowerInvariant(),
+                    DiscordWebhookRef = a["discord_webhook_ref"]?.ToString()?.Trim(),
+                    Aliases = a["aliases"] is JsonArray al
+                        ? al.Select(x => x?.ToString()?.Trim() ?? "").Where(x => x.Length > 0).ToList()
+                        : Array.Empty<string>(),
                 };
             }
         }
@@ -423,6 +437,7 @@ public static class ConfigValidator
     {
         "active", "halted", "blocked", "archived",
     };
+    static readonly HashSet<string> _phases = new(StringComparer.OrdinalIgnoreCase) { "eval", "funded", "live", "personal" };
 
     public static (bool Ok, string Reason) Validate(ConfigDocument doc)
     {
@@ -443,6 +458,10 @@ public static class ConfigValidator
                 return (false, $"account {acct}: caps.entries_per_day must be >= 0 (got {cap})");
             if (cfg.Contracts is int c && c <= 0)
                 return (false, $"account {acct}: contracts must be > 0 (got {c})");
+            if (cfg.Phase is string ph && ph.Length > 0 && !_phases.Contains(ph))
+                return (false, $"account {acct}: unknown phase '{ph}' (allowed: {string.Join(", ", _phases)})");
+            if (cfg.DiscordWebhookRef is string wr && wr.Length > 0 && (wr.Contains('/') || wr.Contains("://")))
+                return (false, $"account {acct}: discord_webhook_ref must be a vault NAME, not a URL");
         }
 
         return (true, "");
@@ -550,6 +569,12 @@ public static class ConfigAudit
                 diff[$"accounts.{acct}.caps.entries_per_day"] = FromTo(p.DailyEntryCap, n.DailyEntryCap);
             if (p.Contracts != n.Contracts)
                 diff[$"accounts.{acct}.contracts"] = FromTo(p.Contracts, n.Contracts);
+            if (!string.Equals(p.Phase ?? "", n.Phase ?? "", StringComparison.OrdinalIgnoreCase))
+                diff[$"accounts.{acct}.phase"] = FromToStr(p.Phase, n.Phase);
+            if (!string.Equals(p.DiscordWebhookRef ?? "", n.DiscordWebhookRef ?? "", StringComparison.Ordinal))
+                diff[$"accounts.{acct}.discord_webhook_ref"] = FromToStr(p.DiscordWebhookRef, n.DiscordWebhookRef);
+            if (!p.Aliases.SequenceEqual(n.Aliases, StringComparer.OrdinalIgnoreCase))
+                diff[$"accounts.{acct}.aliases"] = FromToStr(string.Join(",", p.Aliases), string.Join(",", n.Aliases));
         }
 
         return diff;

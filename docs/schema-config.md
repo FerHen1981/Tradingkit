@@ -323,6 +323,8 @@ gebruikte.
 | `aliases` | Korte namen waarmee dit account in een Discord-kaart staat (Pine's `jrnlAcct`, bv. `FN232`); prefix-match. Het PMT-pad matcht op het volledige account-id. |
 
 Niets gezet → het oude naampatroon (`PA…`/`APEX…`) en de `NOTIFY_WEBHOOK_*`-env blijven gelden.
-⚠️ Pine's automatische `jrnlAcct` = eerste 2 tekens + laatste 3 tekens. Alleen `LL999-…` wordt als account
-herkend; voor id's die daar niet in passen (MFFU `MFFU…ufm`, numeriek Apex) vult Ferry op de chart
-**Journal account name** in (bv. `MF001-50k-251219`) en zet `MF001` als alias.
+Pine's automatische `jrnlAcct` = eerste 2 tekens (hoofdletters) + laatste 3 tekens van het account-id,
+dan `-<balans>k-<yyMMdd>`. De receiver herkent sinds 19-12 die volledige vorm (`XXXXX-50k-261219`), dus
+ook MFFU-id's (`MFFU…xyz` → alias `MFxyz`) en numerieke id's (`1234567` → alias `12567`). Alias = die eerste
+vijf tekens. (`jrnlAcctName` is in Pine een constante, geen input — op de chart valt niets in te vullen.)
+Echte id's horen niet in de repo; ze staan alleen in de config op de VPS.

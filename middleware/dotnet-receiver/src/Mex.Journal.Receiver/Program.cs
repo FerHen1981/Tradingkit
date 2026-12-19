@@ -1153,9 +1153,29 @@ public static class NotifyRoute
     static bool LooksLikeAccount(string s)
     {
         if (s.Length < 6 || s.Length > 40) return false;
-        if (!char.IsLetter(s[0]) || !char.IsLetter(s[1])) return false;
-        if (!char.IsDigit(s[2]) || !char.IsDigit(s[3]) || !char.IsDigit(s[4])) return false;
-        return s[5] == '-';
+        // Oude regel: LL999- (Apex: PA016-…, APEX → AP…).
+        if (char.IsLetter(s[0]) && char.IsLetter(s[1])
+            && char.IsDigit(s[2]) && char.IsDigit(s[3]) && char.IsDigit(s[4]) && s[5] == '-')
+            return true;
+        // D-200 (19-12): Pine's volledige auto-naam `XXXXX-<n>k-<yyMMdd>` (2 tekens + 3 tekens
+        // uit het account-id, balans, datum). Nodig voor id's die niet op LL999 passen:
+        // bv. een MFFU-id "MFFU…xyz" → "MFxyz-50k-261219", een numeriek id "1234567" → "12567-50k-261219".
+        // Een zin als "PA Daily Loss Limit" haalt dit niet: geen '-' op positie 5, geen k-blok.
+        return LooksLikeAutoName(s);
+    }
+
+    static bool LooksLikeAutoName(string s)
+    {
+        if (s[5] != '-') return false;
+        for (var i = 0; i < 5; i++) if (!char.IsLetterOrDigit(s[i])) return false;
+        var rest = s.AsSpan(6);                       // "<n>k-<yyMMdd>…"
+        var k = rest.IndexOf('k');
+        if (k < 1 || k + 1 >= rest.Length || rest[k + 1] != '-') return false;
+        for (var i = 0; i < k; i++) if (!char.IsDigit(rest[i])) return false;
+        var date = rest.Slice(k + 2);
+        if (date.Length < 6) return false;
+        for (var i = 0; i < 6; i++) if (!char.IsDigit(date[i])) return false;
+        return true;
     }
 }
 

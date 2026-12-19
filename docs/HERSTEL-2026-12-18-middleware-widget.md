@@ -91,3 +91,15 @@ journalctl -u mex-receiver -u mex-viewer -u mex-routed-journal --since -24h -p w
 
 **Wat niet hoeft:** `middleware/app/main.py`, `router.py` en `brokers/` draaien niet live en
 blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het pad.
+
+## D. Meting 19-12 (Ferry, stap 1) — samenvatting
+
+- Services actief: `mex-receiver` (poort 5000, dotnet, `dryRun:false armed:true pmtConfigured:true`), `mex-viewer`
+  (poort 8080, python, uit `/root/mex-journal/middleware`), `mex-lab` (8090). Timers lopen: routed-journal (1 min),
+  account-health en journal-sync (5 min), reconcile (17:30 ET), runtime-snapshot (uur), lab-autopull (2 min).
+- **Receiver-bron = `/root/mex-middleware-b`**, eigen git-repo (`master` @ `06e71af` *Fase D werkend*), met
+  **ongecommitte wijziging in `Program.cs`**. Dit is D-128 in zijn echte vorm: de repo-receiver (`middleware/dotnet-receiver`)
+  en de live receiver zijn twee bomen. 🔴 De lokale wijziging moet eerst gelezen worden voordat er iets vervangen wordt.
+- `/root/mex-journal` = Tradingkit-checkout, werkbranch, actueel (`c3cc7c7`). Alleen `backtest/specs/custom.yaml` ongetrackt.
+- Receiver-unit heeft **geen EnvironmentFile**; env staat in de unit zelf of een drop-in (namen nog op te vragen).
+- Fills: laatste upload 19-08 (`Fills (38..40).csv`).

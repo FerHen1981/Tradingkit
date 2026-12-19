@@ -118,3 +118,13 @@ blijven uit (CLAUDE.md). Geen Python-fan-out herbouwen; de .NET-receiver is het 
   MEX_RENDER_* MEX_CARD_MAX_PER_MINUTE DOTNET_SYSTEM_NET_DISABLEIPV6`.
 - **Gevolg voor stap C1:** geen code-herstel nodig; wel de bouwbron verleggen naar de Tradingkit-checkout zodat
   D-199/D-200 straks via `git pull` + `dotnet publish` landen. Dat kan nu, zonder posities en zonder alerts.
+
+## F. Stap 4 uitgevoerd 19-12 10:25 UTC — receiver draait uit de checkout
+
+- Build `347599a` uit `/root/mex-journal` → `/root/mex-receiver-build/20261219b`, `appsettings.json` meegekopieerd
+  (sleutels: `Mex:SharedSecret`, `Mex:IntentStorePath`, `Mex:DiscordWebhookEnvVar`, `Logging`). Drop-in
+  `/etc/systemd/system/mex-receiver.service.d/10-build.conf`; origineel unit-bestand ongewijzigd = terugweg.
+- Health na herstart: `alive · dryRun:false · armed:true · pmtConfigured:true`. **D-128 gesloten.**
+- Volgende deploys: `bash middleware/deploy/mex-receiver-deploy.sh` (nieuwe map per deploy, drop-in, herstart,
+  health-check); terugweg `mex-receiver-rollback.sh`. `/root/mex-middleware-b` is vanaf nu alleen nog de bron van
+  `appsettings.json` en kan later weg zodra die drie sleutels als env in de unit staan.

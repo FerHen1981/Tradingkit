@@ -131,13 +131,65 @@ def _phase(account: str) -> str:
     return "Funded" if account.upper().startswith(("PA", "PAAPEX")) else "Eval"
 
 
+# ---- D-200c (20-12) · fase uit de receiver-config -------------------------------------
+# De receiver routeert Discord-kaarten op `accounts[id].phase` (eval · funded · live ·
+# personal) uit /root/mex-config/mex.json (D-200). Het dashboard leest DEZELFDE bron, zodat
+# kanaal, app en widget nooit verschillend over een account oordelen. Ontbreekt de file of
+# het account, dan de oude weg: Notion Account Type → ID-voorvoegsel.
+_PHASE_STAGE = {"eval": "Eval", "funded": "Funded", "live": "Live", "personal": "Personal"}
+_cfg_phase_cache: dict = {"mtime": None, "path": None, "map": {}}
+
+
+def _config_phases() -> dict:
+    path = os.environ.get("MEX_CONFIG_PATH", "/root/mex-config/mex.json")
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return {}
+    if _cfg_phase_cache["path"] == path and _cfg_phase_cache["mtime"] == mtime:
+        return _cfg_phase_cache["map"]
+    out: dict = {}
+    try:
+        import json
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+        for acct, cfg in (doc.get("accounts") or {}).items():
+            ph = str((cfg or {}).get("phase") or "").strip().lower()
+            if ph in _PHASE_STAGE:
+                out[acct.upper()] = _PHASE_STAGE[ph]
+    except Exception as exc:                      # kapotte file → geen fasen, oude weg
+        log.warning("dashboard: config phases unreadable (%r)", exc)
+        out = {}
+    _cfg_phase_cache.update(path=path, mtime=mtime, map=out)
+    return out
+
+
+def _stage_of(account: str, type_stage: "str | None" = None) -> str:
+    """Stage van een account: Eval · Funded · Live · Personal.
+    Volgorde: receiver-config → Notion Account Type → ID-voorvoegsel."""
+    ph = _config_phases().get((account or "").upper())
+    if ph:
+        return ph
+    if type_stage in ("funded", "instant"):
+        return "Funded"
+    if type_stage == "eval":
+        return "Eval"
+    return _phase(account)
+
+
+# "money" = het echte-geldbeeld: funded + live; eval staat apart (besluit Ferry 20-12).
+# "all" blijft alles (heatmap, kalender, correlatie en tests rekenen daarop).
+_STAGE_MONEY = ("Funded", "Live")
+_STAGES = ("all", "money", "funded", "eval", "live")
+
+
 def _account_type(account: str) -> str:
     """Tabel 2 van `docs/execution-flow.md`: publicatie-semantiek splitst
     account-types op ID-prefix. Alles wat met `PA` begint is een funded
     (PA) account; de rest is een eval. Dit is een eigenschap van het account,
     niet van de sessie of het cijfer erachter — vandaar losstaand van `_phase()`,
     dat sommige oude aggregaties nog in koppen ("Funded" vs "Eval") kleurt."""
-    return "funded" if account.upper().startswith("PA") else "eval"
+    return "funded" if _stage_of(account) in ("Funded", "Live") else "eval"
 
 
 # ---- eval-publicatie ------------------------------------------------------
@@ -324,8 +376,7 @@ def _load_accounts(token: str) -> list[dict]:
                 at_family = at["firm_program"] if at else None
                 at_stage = at["stage"] if at else None                # "funded" / "eval" / "instant"
                 firm_program = firm_rules.resolve_key(at_family, size_val) if at_family else None
-                stage = (("Funded" if at_stage in ("funded", "instant") else "Eval")
-                         if at_stage else _phase(full))
+                stage = _stage_of(full, at_stage)          # D-200c: config → type → prefix
                 out.append({
                     "id": full[-3:] or full, "full": full,
                     "firm": (_sel(p.get("Prop Firm")) or "—"),
@@ -584,8 +635,10 @@ def _aggregate(trades: list[dict], window: str, stage: str = "all") -> dict:
         rows = [t for t in trades if t["close"] >= start]
     else:
         rows = trades
-    if stage in ("funded", "eval"):
-        rows = [t for t in rows if _phase(t["acct"]).lower() == stage]
+    if stage == "money":
+        rows = [t for t in rows if _stage_of(t["acct"]) in _STAGE_MONEY]
+    elif stage in ("funded", "eval", "live"):
+        rows = [t for t in rows if _stage_of(t["acct"]).lower() == stage]
 
     agg: dict[str, dict] = defaultdict(lambda: {"n": 0, "wins": 0, "losers": 0, "net": 0.0,
                                                 "ticks": 0, "comm": 0.0, "gw": 0.0, "gl": 0.0,
@@ -773,16 +826,19 @@ def _sources() -> tuple[list[dict], list[dict]]:
 
 def command_state(window: str = "all", stage: str = "all") -> dict:
     window = window if window in WINDOWS else "all"
-    stage = stage if stage in ("funded", "eval") else "all"
+    stage = stage if stage in _STAGES else "all"
     trades, accounts_src = _sources()
     ag = _aggregate(trades, window, stage)
     assets, atot = ag["assets"], ag["totals"]
 
     # accounts: live buffers + ledger Net P&L (from Notion — always matches Current/Tradovate).
     # acct_net (from the trade log) drives the window-scoped performance cards, not this column.
+    # D-200c: "money" = Funded + Live (eval apart); "all" = alles; anders exact op stage.
     accounts = [dict(a) for a in accounts_src
-                if stage == "all" or a["stage"].lower() == stage]
+                if (stage == "all" or (a["stage"] in _STAGE_MONEY if stage == "money"
+                                       else a["stage"].lower() == stage))]
     funded_net = round(sum((a["net"] or 0.0) for a in accounts if a["stage"] == "Funded"), 2)
+    live_net = round(sum((a["net"] or 0.0) for a in accounts if a["stage"] == "Live"), 2)
 
     # attach CIO stats (PF, win%, expectancy, trade count) per account from the trade log
     _ast = ag["acct_stats"]
@@ -900,6 +956,7 @@ def command_state(window: str = "all", stage: str = "all") -> dict:
             "realized_net": realized_ledger,        # ledger truth — reconciles with firms/Tradovate
             "window_net": atot["net"],              # trade-log over the window (recent days = live est.)
             "funded_net": funded_net,
+            "live_net": live_net,
             "survival_buffer": fleet_buffer,
             "accounts": len(accounts),
             "breached": breached,

@@ -156,9 +156,37 @@ def test_aggregate_stage_filter():
         {"acct": "PAAPEX2700250000018", "sym": "GC", "net": 100.0, "ticks": 10, "close": today},
         {"acct": "APEX27002500000205", "sym": "ES", "net": 40.0, "ticks": 4, "close": today},
     ]
+    # D-200c (20-12): "all" blijft alles; "money" = Funded + Live, eval apart (besluit Ferry).
     assert ds._aggregate(trades, "all", "all")["totals"]["net"] == 140.0
+    assert ds._aggregate(trades, "all", "money")["totals"]["net"] == 100.0
     assert ds._aggregate(trades, "all", "funded")["totals"]["net"] == 100.0   # PA only
     assert ds._aggregate(trades, "all", "eval")["totals"]["net"] == 40.0      # APEX only
+    assert ds._aggregate(trades, "all", "live")["totals"]["net"] == 0.0
+
+
+def test_stage_from_receiver_config(tmp_path, monkeypatch):
+    """D-200c: de fase uit de receiver-config wint van het ID-voorvoegsel; een numeriek
+    live-id en een MFFU-id krijgen hun stage uit mex.json, niet uit `_phase()`."""
+    cfg = tmp_path / "mex.json"
+    cfg.write_text('{"version":1,"accounts":{"1234567":{"phase":"live"},'
+                   '"MFFUXYZ":{"phase":"eval"},"PAAPEX1":{"phase":"funded"}}}')
+    monkeypatch.setenv("MEX_CONFIG_PATH", str(cfg))
+    ds._cfg_phase_cache.update(mtime=None, path=None, map={})
+    assert ds._stage_of("1234567") == "Live"
+    assert ds._stage_of("MFFUXYZ") == "Eval"
+    assert ds._stage_of("PAAPEX1") == "Funded"
+    assert ds._stage_of("UNKNOWN999") == "Eval"          # geen config, geen PA → prefix-weg
+    today = dt.datetime.now(ds._ET).date()
+    trades = [
+        {"acct": "1234567", "sym": "MGC", "net": 50.0, "ticks": 5, "close": today},
+        {"acct": "MFFUXYZ", "sym": "NQ", "net": -20.0, "ticks": -2, "close": today},
+        {"acct": "PAAPEX1", "sym": "ES", "net": 30.0, "ticks": 3, "close": today},
+    ]
+    assert ds._aggregate(trades, "all", "live")["totals"]["net"] == 50.0
+    assert ds._aggregate(trades, "all", "money")["totals"]["net"] == 80.0    # live + funded
+    assert ds._aggregate(trades, "all", "all")["totals"]["net"] == 60.0      # alles
+    assert ds._aggregate(trades, "all", "eval")["totals"]["net"] == -20.0
+    ds._cfg_phase_cache.update(mtime=None, path=None, map={})
 
 
 def test_seed_additions_and_archive():

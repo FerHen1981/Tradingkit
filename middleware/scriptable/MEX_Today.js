@@ -389,6 +389,7 @@ function todaySnapshot(d) {
         "day.net",
         "daily.net",
         "stats.today.net",
+        "stacks.money.today",
         "stacks.all.today"
       ]
     )
@@ -403,6 +404,7 @@ function todaySnapshot(d) {
         "daily.trades",
         "stats.today.trades",
         "todayTrades",
+        "stacks.money.todayTrades",
         "stacks.all.todayTrades"
       ]
     )
@@ -417,6 +419,7 @@ function todaySnapshot(d) {
         "daily.winrate",
         "stats.today.winrate",
         "todayWinrate",
+        "stacks.money.todayWinrate",
         "stacks.all.todayWinrate"
       ]
     )
@@ -431,6 +434,7 @@ function todaySnapshot(d) {
         "daily.pf",
         "stats.today.pf",
         "todayPf",
+        "stacks.money.todayPf",
         "stacks.all.todayPf"
       ]
     )
@@ -497,6 +501,7 @@ function yesterdaySnapshot(d) {
         "previousDay.net",
         "dayYesterday.net",
         "stats.yesterday.net",
+        "stacks.money.yesterday",
         "stacks.all.yesterday"
       ]
     )
@@ -512,6 +517,7 @@ function yesterdaySnapshot(d) {
         "previousDay.trades",
         "stats.yesterday.trades",
         "yesterdayTrades",
+        "stacks.money.yesterdayTrades",
         "stacks.all.yesterdayTrades"
       ]
     )
@@ -527,6 +533,7 @@ function yesterdaySnapshot(d) {
         "previousDay.winrate",
         "stats.yesterday.winrate",
         "yesterdayWinrate",
+        "stacks.money.yesterdayWinrate",
         "stacks.all.yesterdayWinrate"
       ]
     )
@@ -542,6 +549,7 @@ function yesterdaySnapshot(d) {
         "previousDay.pf",
         "stats.yesterday.pf",
         "yesterdayPf",
+        "stacks.money.yesterdayPf",
         "stacks.all.yesterdayPf"
       ]
     )
@@ -656,16 +664,31 @@ function evalFundedSplit(d, fundedAmount, mode) {
       ? "—"
       : moneyK(fundedAmount)
 
+  // D-200c (20-12): derde kolom = het live-account (stacks.live), per stand.
+  const liveKey =
+    mode === "total" ? "stacks.live.realized"
+    : mode === "week" ? "stacks.live.week"
+    : mode === "yesterday" ? "stacks.live.yesterday"
+    : "stacks.live.today"
+  const liveAmount = firstNum(d, [liveKey])
+  const lvText =
+    (liveAmount === null || liveAmount === undefined)
+      ? "—"
+      : moneyK(liveAmount)
+
   return {
 
     label:
-      "Eval / Funded",
+      "Eval / Funded / Live",
 
     a:
       evText,
 
     b:
-      fuText
+      fuText,
+
+    c:
+      lvText
 
   }
 
@@ -1790,7 +1813,34 @@ if (split) {
   funded.textColor =
     C.orangeLight
 
+  if (split.c !== undefined) {
+
+    const sep2 =
+      r.addText(
+        " / "
+      )
+
+    sep2.font =
+      Font.systemFont(9)
+
+    sep2.textColor =
+      C.dim
+
+    const live =
+      r.addText(
+        split.c
+      )
+
+    live.font =
+      Font.boldSystemFont(10)
+
+    live.textColor =
+      funded.textColor
+
+  }
+
 }
+
 
 
 // ==========================================================

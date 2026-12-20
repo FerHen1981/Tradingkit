@@ -231,3 +231,11 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
   en koopt dan een nieuw account. Config-status `active`.
 - Fills-exports (live + MFFU) geleverd in het juiste formaat; Ferry uploadt ze via `/upload` zodat `/root/exports` ze krijgt.
 - Emoji (inbox 82/83) geparkeerd tot Ferry er tijd voor heeft.
+
+## Q. 20-12 — live-stapel gebouwd; accountlijst leeg door ontbrekende Starting Balance
+
+- Fills van live + MFFU zijn verwerkt (90 trades, MGC-edge negatief zoals Tradovate). Accountlijst leeg: de drie
+  nieuwe Notion-rijen missen Starting Balance (Current Balance is een formule die daarop leunt); `account_health`
+  skipped 3. Ferry vult Starting Balance + Account Size; daarna Accounts 3 en buffers.
+- D-200c: fase uit `mex.json` → dashboard; stage `money` (funded+live, standaard) en `live`; widget derde kolom.
+  Uitrol: `git pull` in `/root/mex-journal` + `systemctl restart mex-viewer`; widget-script opnieuw op de telefoon.

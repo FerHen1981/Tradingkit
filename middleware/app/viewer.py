@@ -496,7 +496,7 @@ class Handler(BaseHTTPRequestHandler):
                     "goal": float(os.environ.get("WIDGET_GOAL", "0")),
                     "dataThrough": allc.get("status", {}).get("data_through") or "",
                     "spark": spark,
-                    "stacks": {"all": stack("all"), "funded": stack("funded"), "eval": stack("eval")},
+                    "stacks": {"all": stack("all"), "money": stack("money"), "funded": stack("funded"), "eval": stack("eval"), "live": stack("live")},
                     "week": {"net": round(wkall.get("window_net") or 0, 2), "trades": wkall.get("trades") or 0,
                              "winrate": wkall.get("win_rate") or 0, "pf": wkall.get("pf") or 0},
                     "today": round(dyall.get("window_net") or 0, 2),
@@ -1152,8 +1152,8 @@ function renderTf(){
   $("#tf").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
     WIN=b.dataset.w;$("#tf").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));loadCommand();}));
 }
-const SLAB={all:"All types",funded:"Funded",eval:"Eval"};
-let STAGE="all";
+const SLAB={money:"Funded + Live",funded:"Funded",live:"Live",eval:"Eval",all:"Alles"};   // D-200c: eval apart; standaard = echt geld
+let STAGE="money";   // D-200c
 function renderStage(){
   $("#stagef").innerHTML=Object.keys(SLAB).map(s=>`<button data-s="${s}" aria-pressed="${s===STAGE}">${SLAB[s]}</button>`).join("");
   $("#stagef").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{

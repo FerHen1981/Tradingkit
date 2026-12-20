@@ -213,3 +213,14 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
 - Ferry meldt: FundedNext → `4c_TP155_fundednext`, MFFU → `2c_TP122_mffu`, Apex live → `LIVE_1c_TP120`; alerts opnieuw
   aangemaakt op de middleware-URL. Nog te bevestigen via de CONFIG-kaarten per kanaal (eval ×2, live ×1).
 - Account-id MFFU volgens PMT wijkt af van het id van 19-12 → config-update naar versie 3 met alias `MF015`.
+
+## O. 20-12 — standen van de drie accounts (bedragen alleen in Notion), MFFU op halt, iconen
+
+- Ferry: FN start vers; MFFU en live hebben al gedraaid (Tradovate Performance-exports geleverd; die matchen de door
+  Ferry genoemde standen). De app leest **Fills**-exports, geen Performance-exports → juiste export kiezen of parser
+  uitbreiden (Middleware App).
+- 🔴 **MFFU-eval heeft nog maar een paar honderd dollar tot de drawdown-grens**; één verliezer van El Toro (90-tick stop)
+  breekt hem, ook op 1 NQ. Advies: `status: halted` in de config, maandag reset/nieuw account op het nieuwe MFFU-token.
+- CONFIG-kaarten verschijnen pas bij de eerste tik na de alert → controle maandag bij marktopening.
+- Iconen: Ferry's namen Super Bearish · Bearish · Neutral · Bullish · Super Bullish → server-emoji `mex_super_bearish` …
+  `mex_super_bullish`; marktbias, niet trade-events (inbox 83 aan Pine Dev).

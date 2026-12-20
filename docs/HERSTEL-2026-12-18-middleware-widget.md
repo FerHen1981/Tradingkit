@@ -207,3 +207,9 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
 - Token-rotatie nog niet bevestigd.
 - Wens Ferry: vijf eigen iconen (rode/groene vlam, rode/groene stier, grijze stip) in Discord-kaarten → als server-emoji
   uploaden, namen aanleveren; Pine Dev (titels) + renderer. Cosmetisch, na de punten hierboven.
+
+## N. 20-12 — stap 6 volgens Ferry gedaan: drie charts op de deploy-bestanden
+
+- Ferry meldt: FundedNext → `4c_TP155_fundednext`, MFFU → `2c_TP122_mffu`, Apex live → `LIVE_1c_TP120`; alerts opnieuw
+  aangemaakt op de middleware-URL. Nog te bevestigen via de CONFIG-kaarten per kanaal (eval ×2, live ×1).
+- Account-id MFFU volgens PMT wijkt af van het id van 19-12 → config-update naar versie 3 met alias `MF015`.

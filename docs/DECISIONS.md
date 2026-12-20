@@ -10,6 +10,7 @@
 ---
 
 - 2026-12-19 · widget · ✏️ **GECORRIGEERD: `VIEWER_API_TOKEN` staat wél op de viewer, in het EnvironmentFile `middleware/.env`; mijn meting las alleen `Environment=`.** Waarschijnlijke oorzaak dode widget: token op de telefoon ≠ token in `.env`. Script toont sinds 59f2bd9 de reden i.p.v. stil DEMO · raakt D-137 (snapshot moet EnvironmentFile-namen meenemen).
+- 2026-12-20 · vloot · **Ferry meldt: de drie charts staan op v3.13.9 met de deploy-bestanden (FN één trade, MFFU tweedaags, Apex live 1 MGC TP120), alerts opnieuw op de middleware; bevestiging via CONFIG-kaarten nog open.** MFFU-account-id gecorrigeerd volgens PMT (config v3) · raakt OOS-klok, fleet-matrix, D-199.
 - 2026-12-19 · dashboard · **BESLIST door Ferry: schone lei — `DASH_SKIP=209,APEX`** (Apex-historie blijft op schijf, verdwijnt uit app en widget); Accounts-DB: Apex-rijen archiveren · raakt D-74, public-stats.
 - 2026-12-19 · security · 🔴 **De widget-token op de VPS was gelijk aan de plaatsvervanger uit het repo-script** (gemeten 19-12); rotatie opgedragen. Leerpunt: snapshot/healthcheck moet plaatsvervangerwaarden als fout melden · raakt D-137, D-135.
 - 2026-12-19 · eval · **BESLIST door Ferry: FundedNext-eval op de één-trade-variant (4 NQ · TP 155 · max 1 winst/dag), MFFU-eval op de tweedaagse variant (2 NQ · TP 122 · max 1 winst/dag).** De 30%-aanname is daarmee van tafel; de cons30-bestanden blijven als optie staan · raakt D-199-charts, fleet-matrix.

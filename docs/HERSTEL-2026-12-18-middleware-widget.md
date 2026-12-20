@@ -224,3 +224,10 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
 - CONFIG-kaarten verschijnen pas bij de eerste tik na de alert → controle maandag bij marktopening.
 - Iconen: Ferry's namen Super Bearish · Bearish · Neutral · Bullish · Super Bullish → server-emoji `mex_super_bearish` …
   `mex_super_bullish`; marktbias, niet trade-events (inbox 83 aan Pine Dev).
+
+## P. 20-12 — besluiten Ferry: MFFU op 1 contract, emoji later, Fills via uploadpagina
+
+- MFFU-eval blijft handelen op **1 NQ** (El Toro tweedaags); Ferry accepteert dat één verliezer het account kan breken
+  en koopt dan een nieuw account. Config-status `active`.
+- Fills-exports (live + MFFU) geleverd in het juiste formaat; Ferry uploadt ze via `/upload` zodat `/root/exports` ze krijgt.
+- Emoji (inbox 82/83) geparkeerd tot Ferry er tijd voor heeft.

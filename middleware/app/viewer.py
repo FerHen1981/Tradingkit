@@ -625,11 +625,15 @@ class Handler(BaseHTTPRequestHandler):
             fname = os.path.basename(fname)
             if not fname:
                 continue
-            dest = os.path.join(_EXPORTS_DIR, fname)
-            with open(dest, "wb") as f:
-                f.write(file_data)
-            saved.append(fname)
-            log.info("fills upload: saved %s (%d bytes)", fname, len(file_data))
+            # 20-12 (Ferry): naam uit de INHOUD — `<YYYYMMDD>_<AccountId>_Fills.csv`, per account
+            # één bestand, zodat journal_sync en het dashboard hem zonder hernoemen oppakken.
+            from .fills_intake import split_by_account, unique_path
+            for out_name, out_data in split_by_account(file_data, fname):
+                dest = unique_path(_EXPORTS_DIR, out_name, os.path.exists)
+                with open(dest, "wb") as f:
+                    f.write(out_data)
+                saved.append(os.path.basename(dest))
+                log.info("fills upload: saved %s (%d bytes, from %s)", os.path.basename(dest), len(out_data), fname)
         if not saved:
             return self._send(400, json.dumps({"error": "no CSV files found in upload"}).encode(),
                               "application/json")

@@ -132,11 +132,16 @@ async def run_once() -> dict:
     except (FileNotFoundError, ValueError):
         pass
 
-    csvs = sorted(glob.glob(os.path.join(exports, "*_Fills.csv")))
+    # 20-12: zelfde patroon als het dashboard (`*Fills*.csv`) zodat een export zonder de
+    # canonieke naam niet stil buiten het journaal valt; accounts uit JOURNAL_SKIP/DASH_SKIP
+    # (kommalijst, substring) blijven buiten — zo komen oude firma-exports niet alsnog binnen.
+    skip = [x.strip() for x in (os.environ.get("JOURNAL_SKIP") or os.environ.get("DASH_SKIP") or "").split(",") if x.strip()]
+    csvs = sorted(set(glob.glob(os.path.join(exports, "*Fills*.csv"))))
     all_trades: list[CompletedTrade] = []
     for csv_path in csvs:
         try:
-            all_trades.extend(pair_fills(parse_fills_csv(csv_path)))
+            fills = [f for f in parse_fills_csv(csv_path) if not any(sk in f.account for sk in skip)]
+            all_trades.extend(pair_fills(fills))
         except Exception as exc:
             log.warning("failed to process %s: %r", csv_path, exc)
 

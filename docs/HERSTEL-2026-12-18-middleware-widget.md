@@ -239,3 +239,14 @@ runtime-snapshot moet env-namen uit **beide** bronnen tonen.
   skipped 3. Ferry vult Starting Balance + Account Size; daarna Accounts 3 en buffers.
 - D-200c: fase uit `mex.json` → dashboard; stage `money` (funded+live, standaard) en `live`; widget derde kolom.
   Uitrol: `git pull` in `/root/mex-journal` + `systemctl restart mex-viewer`; widget-script opnieuw op de telefoon.
+
+## R. 23-12 — Trade Journal opgeschoond: twee schrijvers, één waarheid
+
+- Bevinding: `journal_sync` (fills, sleutel `NNN_<buyfill>_<sellfill>`) en `routed_journal` (intenties uit de
+  routed-log, sleutel `NNN_R<tijd><sym><L/S>_`) schreven allebei in het Trade Journal, zonder elkaar te kennen.
+  Gevolg: live en MFFU dubbel geteld, FundedNext 133 spookregels (oude intraday-chart, nooit gevuld).
+  De fills-regels stonden wél op de juiste accounts — "alles op live" was dubbeltelling, geen verkeerde koppeling.
+- Actie SM (akkoord Ferry): **258 routed-regels naar de prullenbak** (FN 133 · live 86 · MFFU 39), fills-regels
+  (live 77 · MFFU 13) blijven. `mex-routed-journal.timer` schreef op 21/22/23-12 nog steeds (nieuwe regels) → moet
+  **uit** op de VPS, anders komen ze terug. Besluit nodig: routed_journal definitief uit (fills = waarheid) of ombouwen
+  tot intentie-laag zonder P&L (Middleware App).
